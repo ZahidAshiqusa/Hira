@@ -1,0 +1,11 @@
+[phases.setup]
+nixPkgs = ["nodejs_22", "ffmpeg", "python3", "gcc", "gnumake"]
+
+[phases.install]
+cmds = ["npm install --legacy-peer-deps && (npm rebuild sharp node-datachannel || true)"]
+
+[phases.build]
+cmds = ["npm run build"]
+
+[start]
+cmd = "node server.js"

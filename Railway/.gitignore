@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+data/sessions/
+data/orders.json
+data/clients.json
+data/admin_auth.json
+tmp/
+*.log

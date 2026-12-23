@@ -1,0 +1,136 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --bg-obsidian: #05070B;
+    --bg-obsidian-deep: #070A10;
+    --bg-surface: rgba(11, 16, 24, 0.90);
+    --bg-surface-solid: #0B1018;
+    --border-blue: rgba(59, 130, 246, 0.28);
+    --border-red: rgba(239, 68, 68, 0.36);
+    --ink-primary: #F3F6FB;
+    --ink-secondary: #C3CDDC;
+    --ink-muted: #8B98AC;
+    --blue-light: #60A5FA;
+    --blue-base: #3B82F6;
+    --blue-deep: #1D4ED8;
+    --red-light: #F87171;
+    --red-base: #EF4444;
+    --red-deep: #DC2626;
+    --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-urdu: "Noto Nastaliq Urdu", serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--bg-obsidian);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--bg-obsidian);
+    background-image:
+      radial-gradient(ellipse 68% 46% at 82% 0%, rgba(37, 99, 235, 0.20), transparent 60%),
+      radial-gradient(ellipse 54% 42% at 8% 28%, rgba(220, 38, 38, 0.14), transparent 58%);
+    background-attachment: fixed;
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .font-urdu {
+    font-family: var(--font-urdu);
+    line-height: 2.1;
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  select option {
+    background-color: #0B1018;
+    color: #F3F6FB;
+  }
+
+  :focus-visible {
+    outline: 2px solid #60A5FA;
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #05070B;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(59, 130, 246, 0.5), rgba(239, 68, 68, 0.5));
+    border-radius: 9999px;
+  }
+}
+
+.accent-gradient-text {
+  background: linear-gradient(135deg, #60A5FA 0%, #3B82F6 46%, #F87171 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.accent-gradient-bg {
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 48%, #DC2626 100%);
+  color: #FFFFFF;
+}
+
+.accent-gradient-bg:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 48%, #EF4444 100%);
+}
+
+.red-accent-bg {
+  background: linear-gradient(135deg, #EF4444 0%, #B91C1C 100%);
+  color: #FFFFFF;
+}
+
+.glass-surface {
+  background: rgba(11, 16, 24, 0.88);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(59, 130, 246, 0.24);
+}
+
+.glass-header {
+  background: rgba(5, 7, 11, 0.84);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(59, 130, 246, 0.22);
+}
+
+.studio-input {
+  background-color: rgba(5, 7, 11, 0.86);
+  border: 1px solid rgba(59, 130, 246, 0.28);
+  color: #F3F6FB;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.studio-input::placeholder {
+  color: #6F7E94;
+}
+
+.studio-input:focus {
+  border-color: #60A5FA;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+  outline: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

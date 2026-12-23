@@ -1,0 +1,6 @@
+{
+  "enabled": false,
+  "mode": "dm",
+  "systemPrompt": "You are ZAID MD, a friendly WhatsApp bot.",
+  "replyMode": "text"
+}

@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIRA ULFAT STUDIO — WhatsApp Bot Control</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #05070b;
+      --surface: rgba(11, 16, 24, 0.94);
+      --border: rgba(59, 130, 246, 0.28);
+      --blue: #3b82f6;
+      --blue-light: #60a5fa;
+      --red: #ef4444;
+      --red-light: #f87171;
+      --text: #f3f6fb;
+      --muted: #8b98ac;
+      --green: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(ellipse 70% 45% at 85% 0%, rgba(37,99,235,0.22), transparent 60%),
+        radial-gradient(ellipse 55% 40% at 10% 35%, rgba(220,38,38,0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      padding: 24px 16px;
+    }
+    .wrap { max-width: 720px; margin: 0 auto; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      border: 1.5px solid var(--blue);
+      display: grid; place-items: center;
+      font-weight: 800; font-size: 14px;
+      background: linear-gradient(135deg, rgba(37,99,235,0.2), rgba(220,38,38,0.2));
+      color: var(--text);
+    }
+    .logo span:first-child { color: var(--blue-light); }
+    .logo span:last-child { color: var(--red-light); }
+    h1 { font-size: 18px; margin: 0; letter-spacing: 0.02em; }
+    p { margin: 4px 0 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%; border-radius: 12px; border: 1px solid rgba(59,130,246,0.28);
+      background: rgba(5,7,11,0.75); color: var(--text);
+      padding: 11px 12px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--blue-light); box-shadow: 0 0 0 3px rgba(59,130,246,0.18); }
+    button {
+      border: 0; border-radius: 12px; padding: 11px 16px;
+      font-weight: 600; font-size: 13px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      transition: opacity 0.15s ease;
+    }
+    button:hover { opacity: 0.92; }
+    .btn-accent { background: linear-gradient(135deg, #2563eb 0%, #dc2626 100%); color: #fff; }
+    .btn-outline { background: rgba(5,7,11,0.55); border: 1px solid var(--border); color: var(--blue-light); }
+    .btn-danger { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fecaca; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      border: 1px solid var(--border); color: var(--blue-light); background: rgba(59,130,246,0.12);
+    }
+    .badge.ok { color: var(--green); border-color: rgba(52,211,153,0.35); background: rgba(52,211,153,0.1); }
+    .badge.sub { color: #bfdbfe; border-color: rgba(59,130,246,0.35); background: rgba(37,99,235,0.14); }
+    .qr {
+      background: #fff; padding: 12px; border-radius: 16px;
+      display: inline-block; max-width: 260px; margin-top: 12px;
+    }
+    .qr img { display: block; width: 236px; height: 236px; }
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 26px; font-weight: 800; letter-spacing: 0.18em;
+      color: var(--blue-light); background: rgba(5,7,11,0.75);
+      border: 1px dashed var(--red); border-radius: 14px;
+      padding: 14px; text-align: center; margin-top: 12px;
+    }
+    .msg { font-size: 13px; margin-top: 10px; min-height: 18px; color: var(--blue-light); }
+    .err { color: var(--red-light); }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <div class="brand">
+        <div class="logo"><span>H</span><span>U</span></div>
+        <div>
+          <h1>HIRA ULFAT STUDIO · Railway Bot</h1>
+          <p>WhatsApp Pairing, Selector Menu &amp; Supabase Cloud Sessions</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="loginCard" class="card">
+      <h2 style="font-size:15px;margin:0 0 6px;">Admin Sign In</h2>
+      <p style="margin-bottom:14px;">Sign in using your Railway <code>ADMIN_USERNAME</code> and <code>ADMIN_PASSWORD</code> environment variables.</p>
+      <form id="loginForm" class="grid">
+        <div>
+          <label for="username">Admin Username</label>
+          <input id="username" type="text" autocomplete="username" required />
+        </div>
+        <div>
+          <label for="password">Admin Password</label>
+          <input id="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button class="btn-accent" type="submit">Sign In</button>
+      </form>
+      <div id="loginMsg" class="msg err"></div>
+    </div>
+
+    <div id="panel" class="hidden">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div>
+            <div class="row">
+              <span id="stateBadge" class="badge">Disconnected</span>
+              <span id="storageBadge" class="badge sub">Local Session</span>
+            </div>
+            <p id="phoneLine" style="margin-top:8px;">Waiting for WhatsApp link...</p>
+          </div>
+          <div class="row">
+            <button id="refreshBtn" class="btn-outline" type="button">Refresh</button>
+            <button id="resetBtn" class="btn-danger" type="button">Reset Session</button>
+            <button id="logoutBtn" class="btn-outline" type="button">Logout</button>
+          </div>
+        </div>
+        <div id="qrWrap" class="hidden">
+          <div class="qr"><img id="qrImg" alt="WhatsApp QR Code" /></div>
+          <p>Open WhatsApp &rarr; Linked Devices &rarr; Link a Device and scan this QR code.</p>
+        </div>
+        <div id="pairCodeWrap" class="hidden">
+          <div id="pairCodeText" class="code-box"></div>
+          <p>Enter this 8-character code in WhatsApp &rarr; Linked Devices &rarr; Link with phone number.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:15px;margin:0 0 12px;">Link With Phone Number (Pairing Code)</h2>
+        <form id="pairForm" class="row">
+          <input id="pairPhone" type="tel" placeholder="03044541401" style="flex:1;min-width:180px;" required />
+          <button class="btn-accent" type="submit">Get Pairing Code</button>
+        </form>
+        <div id="pairMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="font-size:15px;margin:0 0 12px;">Test 8-Service Selector Menu</h2>
+        <form id="menuForm" class="row">
+          <input id="menuPhone" type="tel" placeholder="03001234567" style="flex:1;min-width:180px;" required />
+          <button class="btn-accent" type="submit">Send Selector Menu</button>
+        </form>
+        <div id="menuMsg" class="msg"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const loginCard = document.getElementById('loginCard');
+    const panel = document.getElementById('panel');
+    const loginMsg = document.getElementById('loginMsg');
+    const stateBadge = document.getElementById('stateBadge');
+    const storageBadge = document.getElementById('storageBadge');
+    const phoneLine = document.getElementById('phoneLine');
+    const qrWrap = document.getElementById('qrWrap');
+    const qrImg = document.getElementById('qrImg');
+    const pairCodeWrap = document.getElementById('pairCodeWrap');
+    const pairCodeText = document.getElementById('pairCodeText');
+    const pairMsg = document.getElementById('pairMsg');
+    const menuMsg = document.getElementById('menuMsg');
+    let pollTimer = null;
+
+    async function loadStatus() {
+      const res = await fetch('/api/whatsapp/status', { credentials: 'include' });
+      if (res.status === 401) {
+        loginCard.classList.remove('hidden');
+        panel.classList.add('hidden');
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        return;
+      }
+      const data = await res.json();
+      loginCard.classList.add('hidden');
+      panel.classList.remove('hidden');
+      stateBadge.textContent = data.connected ? 'Connected' : (data.state || 'Disconnected');
+      stateBadge.className = data.connected ? 'badge ok' : 'badge';
+      storageBadge.textContent = data.sessionStorage && data.sessionStorage.mode === 'supabase'
+        ? 'Supabase Cloud Session'
+        : 'Local Session';
+      phoneLine.textContent = data.connected
+        ? 'Linked WhatsApp: +' + (data.phone || 'unknown')
+        : (data.lastError || 'Ready to pair via QR code or phone number.');
+      if (data.qrDataUrl && !data.connected) {
+        qrImg.src = data.qrDataUrl;
+        qrWrap.classList.remove('hidden');
+      } else {
+        qrWrap.classList.add('hidden');
+      }
+      if (data.pairingCode && !data.connected) {
+        pairCodeText.textContent = data.pairingCode;
+        pairCodeWrap.classList.remove('hidden');
+      } else {
+        pairCodeWrap.classList.add('hidden');
+      }
+      if (!pollTimer) pollTimer = setInterval(loadStatus, 4000);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      loginMsg.textContent = '';
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        loginMsg.textContent = data.error || 'Login failed.';
+        return;
+      }
+      loadStatus();
+    });
+
+    document.getElementById('pairForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      pairMsg.textContent = 'Requesting pairing code...';
+      pairMsg.className = 'msg';
+      const res = await fetch('/api/whatsapp/pair', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ phone: document.getElementById('pairPhone').value }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        pairMsg.textContent = data.error || 'Failed to get pairing code.';
+        pairMsg.className = 'msg err';
+        return;
+      }
+      pairMsg.textContent = 'Pairing code generated for +' + data.phone;
+      loadStatus();
+    });
+
+    document.getElementById('menuForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      menuMsg.textContent = 'Sending selector menu...';
+      menuMsg.className = 'msg';
+      const res = await fetch('/api/whatsapp/send-menu', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ whatsapp: document.getElementById('menuPhone').value }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        menuMsg.textContent = data.error || 'Failed to send menu.';
+        menuMsg.className = 'msg err';
+        return;
+      }
+      menuMsg.textContent = '8-service selector menu sent to +' + data.whatsapp;
+    });
+
+    document.getElementById('refreshBtn').addEventListener('click', loadStatus);
+    document.getElementById('resetBtn').addEventListener('click', async () => {
+      await fetch('/api/whatsapp/logout', { method: 'POST', credentials: 'include' });
+      pairMsg.textContent = 'Session reset. Generating new QR...';
+      setTimeout(loadStatus, 1500);
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      await fetch('/api/admin/logout', { method: 'POST', credentials: 'include' });
+      loadStatus();
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>
