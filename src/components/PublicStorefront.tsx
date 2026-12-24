@@ -12,6 +12,8 @@ import bannerCoupleLogo from '../assets/images/banner_couple_logo_1798105034152.
 import bannerPostersBanners from '../assets/images/banner_posters_banners_1798105034583.jpg';
 import bannerUrduTyping from '../assets/images/banner_urdu_typing_1798105035283.jpg';
 import bannerWhatsappBot from '../assets/images/banner_whatsapp_bot_1798105036410.jpg';
+import bannerImageRestoration from '../assets/images/banner_image_restoration_1798107234188.jpg';
+import bannerImageEdit from '../assets/images/banner_image_edit_1798107236571.jpg';
 import {
   ArrowRight,
   Bot,
@@ -29,6 +31,8 @@ import {
   Palette,
   Share2,
   ShieldCheck,
+  SlidersHorizontal,
+  Wand2,
   X,
 } from 'lucide-react';
 import {
@@ -54,6 +58,8 @@ const SERVICE_ICONS: Record<string, typeof Palette> = {
   'social-media-design': Share2,
   'business-cards': CreditCard,
   'posters-banners': Megaphone,
+  'image-restoration': Wand2,
+  'image-edit': SlidersHorizontal,
   'urdu-english-typing': FileText,
   'business-websites': Globe,
   'whatsapp-bot': Bot,
@@ -95,6 +101,16 @@ const SERVICE_BANNERS: Record<string, ServiceBannerMeta> = {
     imageUrl: bannerPostersBanners,
     urduLine: 'شاندار پروموشنل پوسٹرز اور بینرز بنوائیں',
     alt: 'Posters and Banners rolled matte print and flyer showcase banner',
+  },
+  'image-restoration': {
+    imageUrl: bannerImageRestoration,
+    urduLine: 'اپنی پرانی اور دھندلی تصویر کو ایچ ڈی کروائیں',
+    alt: 'Image Restoration before and after blurry to sharp HD portrait banner with arrow',
+  },
+  'image-edit': {
+    imageUrl: bannerImageEdit,
+    urduLine: 'اپنی تصویر کو پروفیشنل انداز میں ایڈٹ کروائیں',
+    alt: 'Image Edit before and after dull to studio retouched photo banner with arrow',
   },
   'urdu-english-typing': {
     imageUrl: bannerUrduTyping,

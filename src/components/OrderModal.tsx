@@ -88,6 +88,8 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
         detailsLabel: 'Description (Requirements)',
         detailsUrdu: 'آپ کی ریکوائرمنٹس',
         detailsPlaceholder: 'Tell us what type of website you want, pages needed, colors, WhatsApp features...',
+        uploadLabel: 'Sample Reference Image (Optional · PNG/JPG/WEBP, max 3 MB)',
+        uploadButton: 'Choose Reference Image',
         summaryNameLabel: 'Website Name',
         summaryTitleLabel: 'Type / Tagline',
       };
@@ -106,8 +108,50 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
         detailsLabel: 'Description (Requirements)',
         detailsUrdu: 'آپ کی ریکوائرمنٹس',
         detailsPlaceholder: 'Share your bot name, commands, welcome message, or special automation needs...',
+        uploadLabel: 'Bot Logo / Avatar Reference (Optional · PNG/JPG/WEBP, max 3 MB)',
+        uploadButton: 'Choose Reference Image',
         summaryNameLabel: 'Bot Name',
         summaryTitleLabel: 'Brand / Features',
+      };
+    }
+    if (selectedService.id === 'image-restoration') {
+      return {
+        nameLabel: 'Photo / Order Name *',
+        nameUrdu: 'تصویر کا نام',
+        namePlaceholder: 'e.g. Old Family Portrait',
+        titleLabel: 'Photo Condition',
+        titleUrdu: 'تصویر کی حالت',
+        titlePlaceholder: 'e.g. Blurry, Scratched, Faded, B&W',
+        taglineLabel: 'Color / Style Preference',
+        taglineUrdu: 'کلر یا اسٹائل',
+        taglinePlaceholder: 'e.g. Make HD Color or Keep Classic B&W',
+        detailsLabel: 'Description (Requirements)',
+        detailsUrdu: 'آپ کی ریکوائرمنٹس',
+        detailsPlaceholder: 'Tell us what needs fixing: sharpness, face clarity, scratches, colorization, or print size...',
+        uploadLabel: 'Upload Photo to Restore (Recommended · PNG/JPG/WEBP, max 3 MB)',
+        uploadButton: 'Upload Old Photo',
+        summaryNameLabel: 'Photo / Order',
+        summaryTitleLabel: 'Condition / Style',
+      };
+    }
+    if (selectedService.id === 'image-edit') {
+      return {
+        nameLabel: 'Photo / Project Name *',
+        nameUrdu: 'تصویر یا پروجیکٹ کا نام',
+        namePlaceholder: 'e.g. Perfume Product Shot',
+        titleLabel: 'Edit Type',
+        titleUrdu: 'ایڈٹ کی قسم',
+        titlePlaceholder: 'e.g. Background Change, Retouch, Removal',
+        taglineLabel: 'Color / Look Style',
+        taglineUrdu: 'کلر یا موڈ',
+        taglinePlaceholder: 'e.g. Dark Luxury, Clean White, Cinematic',
+        detailsLabel: 'Description (Requirements)',
+        detailsUrdu: 'آپ کی ریکوائرمنٹس',
+        detailsPlaceholder: 'Describe what to edit: background replacement, lighting, object removal, skin retouch, or colors...',
+        uploadLabel: 'Upload Photo to Edit (Recommended · PNG/JPG/WEBP, max 3 MB)',
+        uploadButton: 'Upload Photo',
+        summaryNameLabel: 'Photo / Project',
+        summaryTitleLabel: 'Edit Type / Look',
       };
     }
     return {
@@ -123,6 +167,8 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
       detailsLabel: 'Description (Requirements)',
       detailsUrdu: 'آپ کی ریکوائرمنٹس',
       detailsPlaceholder: 'Describe your requirements: preferred colors, fonts, Urdu/English text, or special notes...',
+      uploadLabel: 'Sample Reference Image (Optional · PNG/JPG/WEBP, max 3 MB)',
+      uploadButton: 'Choose Reference Image',
       summaryNameLabel: 'Logo Name',
       summaryTitleLabel: 'Title / Tagline',
     };
@@ -340,16 +386,16 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
       `Assalam-o-Alaikum ${STUDIO_BRAND.name},`,
       `I would like to place this order directly:`,
       `Service: ${selectedService.name} (${selectedService.priceLabel})`,
-      draft.brandName ? `Logo Name: ${draft.brandName}` : '',
-      draft.brandTitle ? `Logo Title: ${draft.brandTitle}` : '',
-      draft.tagline ? `Tagline: ${draft.tagline}` : '',
+      draft.brandName ? `${fieldCopy.summaryNameLabel}: ${draft.brandName}` : '',
+      draft.brandTitle ? `${fieldCopy.titleLabel}: ${draft.brandTitle}` : '',
+      draft.tagline ? `${fieldCopy.taglineLabel}: ${draft.tagline}` : '',
       draft.projectDetails ? `Requirements: ${draft.projectDetails}` : '',
       draft.customerName ? `Name: ${draft.customerName}` : '',
       draft.whatsapp ? `WhatsApp: +${normalizeWhatsAppNumber(draft.whatsapp)}` : '',
       draft.email ? `Email: ${draft.email}` : '',
     ].filter(Boolean);
     return `${STUDIO_BRAND.whatsappUrl}?text=${encodeURIComponent(lines.join('\n'))}`;
-  }, [selectedService, draft]);
+  }, [selectedService, draft, fieldCopy]);
 
   const phonePreview = normalizeWhatsAppNumber(draft.whatsapp);
 
@@ -509,7 +555,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                   {/* Sample Image Upload */}
                   <div>
                     <span className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                      Sample Reference Image (Optional · PNG/JPG/WEBP, max 3 MB)
+                      {fieldCopy.uploadLabel || 'Sample Reference Image (Optional · PNG/JPG/WEBP, max 3 MB)'}
                     </span>
                     {!draft.sampleImage ? (
                       <div className="flex flex-wrap items-center gap-3">
@@ -526,7 +572,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                           className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#10B981]/40 bg-[#090B0E]/60 px-4 text-sm font-medium text-[#34D399] transition-colors hover:border-[#34D399] hover:bg-[#10B981]/10"
                         >
                           <Upload className="h-4 w-4" />
-                          Choose Reference Image
+                          {fieldCopy.uploadButton || 'Choose Reference Image'}
                         </label>
                         <span className="text-xs text-[#8B98AC]">No file chosen</span>
                       </div>

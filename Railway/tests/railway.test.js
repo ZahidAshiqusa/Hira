@@ -28,7 +28,7 @@ test.after(() => {
 });
 
 test('catalog inside /Railway matches website shared/catalog.cjs exactly', () => {
-  assert.equal(catalog.SERVICES_CATALOG.length, 9);
+  assert.equal(catalog.SERVICES_CATALOG.length, 11);
   assert.deepEqual(catalog.SERVICES_CATALOG, rootCatalog.SERVICES_CATALOG);
   assert.deepEqual(catalog.STUDIO_BRAND, rootCatalog.STUDIO_BRAND);
   assert.equal(catalog.formatPkr(1000), '₨ 1,000');
@@ -41,12 +41,12 @@ test('normalizeWa converts Pakistani formats cleanly', () => {
   assert.equal(orderStore.normalizeWa('00923211112222'), '923211112222');
 });
 
-test('selector menu contains all 9 website services across 3 categories and hides .play', () => {
+test('selector menu contains all 11 website services across 3 categories and hides .play', () => {
   const sections = orderFlow.buildCatalogSections();
   assert.equal(sections.length, 3);
   assert.deepEqual(sections.map((s) => s.title), ['Logo Packages', 'Design Services', 'Web & Typing']);
   const rows = sections.flatMap((s) => s.rows);
-  assert.equal(rows.length, 9);
+  assert.equal(rows.length, 11);
   for (const svc of catalog.SERVICES_CATALOG) {
     assert.ok(rows.some((r) => r.id === `hus_order:${svc.id}`), `Missing row for ${svc.id}`);
   }
@@ -207,7 +207,7 @@ test('HTTP server enforces auth, matches website HMAC token, serves /pair, and s
 
     // Public catalog & pairing portal
     const cat = await (await fetch(`${base}/api/catalog`)).json();
-    assert.equal(cat.services.length, 9);
+    assert.equal(cat.services.length, 11);
     const pairRes = await fetch(`${base}/pair`);
     assert.equal(pairRes.status, 200);
     assert.ok((await pairRes.text()).includes('HIRA ULFAT STUDIO'));
@@ -261,10 +261,8 @@ test('HTTP server enforces auth, matches website HMAC token, serves /pair, and s
 
 test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON creds/keys, deletes keys, and never leaks secrets', async () => {
   const pgAuth = require('../lib/postgresAuthState');
-  const testUrl = 'postgresql://postgres:SUPER_SECRET_PG_PASS_999@db.example-host.supabase.co:5432/postgres';
+  const testUrl = 'postgresql://postgres:SUPER_SECRET_PG_PASS_999@db.example-host.test:5432/postgres';
   process.env.DATABASE_URL = testUrl;
-  process.env.PG_SESSION_TABLE = 'whatsapp_auth_sessions';
-  process.env.PG_SESSION_ID = 'studio-main';
 
   assert.deepEqual(pgAuth.resolveSslConfig(testUrl), { rejectUnauthorized: false });
   assert.equal(pgAuth.resolveSslConfig('postgresql://user:pass@localhost:5432/db'), false);
@@ -292,7 +290,7 @@ test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON
       }
       if (/^SELECT key_id, data FROM/i.test(normalized)) {
         assert.ok(createdTableCount >= 1, 'Table must be auto-created before SELECT');
-        assert.equal(params[0], 'studio-main');
+        assert.equal(params[0], 'primary');
         const rows = [];
         for (const [k, v] of db.entries()) {
           if (k.startsWith(`${params[0]}:`)) {
@@ -332,11 +330,11 @@ test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON
     assert.ok(createdTableCount >= 1, 'Expected automatic CREATE TABLE IF NOT EXISTS');
 
     await auth.saveCreds();
-    assert.ok(db.has('studio-main:creds'), 'creds row should persist in PostgreSQL');
+    assert.ok(db.has('primary:creds'), 'creds row should persist in PostgreSQL');
 
     const sampleBuf = Buffer.from([1, 2, 3, 4, 255]);
     await auth.state.keys.set({ 'pre-key': { '42': { public: sampleBuf } } });
-    assert.ok(db.has('studio-main:pre-key-42'), 'pre-key row should persist');
+    assert.ok(db.has('primary:pre-key-42'), 'pre-key row should persist');
 
     // Reload fresh adapter and verify BufferJSON roundtrip
     const reloaded = await pgAuth.usePostgresAuthState();
@@ -346,7 +344,7 @@ test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON
 
     // Delete single key using parameterized ANY($2::text[])
     await reloaded.state.keys.set({ 'pre-key': { '42': null } });
-    assert.equal(db.has('studio-main:pre-key-42'), false);
+    assert.equal(db.has('primary:pre-key-42'), false);
 
     // Clear whole session
     await reloaded.clearSession();
@@ -357,15 +355,14 @@ test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON
     assert.equal(st.mode, 'postgres');
     assert.equal(st.databaseConfigured, true);
     assert.equal(st.tableReady, true);
-    assert.equal(st.sessionId, 'studio-main');
+    assert.equal(st.table, 'whatsapp_auth_sessions');
+    assert.equal(st.sessionId, 'primary');
     assert.ok(!JSON.stringify(st).includes('SUPER_SECRET_PG_PASS_999'));
     assert.ok(!JSON.stringify(st).includes('postgresql://'));
   } finally {
     await pgAuth.closePostgresPool();
     pgAuth.setPoolFactoryForTests(null);
     delete process.env.DATABASE_URL;
-    delete process.env.PG_SESSION_TABLE;
-    delete process.env.PG_SESSION_ID;
   }
 });
 

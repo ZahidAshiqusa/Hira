@@ -96,9 +96,9 @@ test('formatPkr renders PKR symbol with commas and handles custom quotes', () =>
 });
 
 test('filterServicesByCategory filters exact catalog counts', () => {
-  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'All').length, 9);
+  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'All').length, 11);
   assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Logo Packages').length, 2);
-  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Design Services').length, 4);
+  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Design Services').length, 6);
   assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Web & Typing').length, 3);
 });
 

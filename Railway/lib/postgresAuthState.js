@@ -3,8 +3,8 @@
 const { Pool } = require('pg');
 const { initAuthCreds, BufferJSON, proto } = require('baileys');
 
-const TABLE_NAME_RE = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
-const SESSION_ID_RE = /^[a-zA-Z0-9_-]+$/;
+const SESSION_TABLE = 'whatsapp_auth_sessions';
+const SESSION_ID = 'primary';
 const POSTGRES_URL_RE = /^postgres(ql)?:\/\//i;
 const UPSERT_BATCH_SIZE = 50;
 
@@ -26,30 +26,16 @@ function sanitizeErrorMessage(err) {
     .slice(0, 220);
 }
 
-function sanitizeIdentifier(value, fallback, regex) {
-  const trimmed = String(value || '').trim();
-  if (!trimmed) return fallback;
-  return regex.test(trimmed) ? trimmed : fallback;
-}
-
 function getPostgresConfig() {
   const connectionString = String(process.env.DATABASE_URL || '').trim();
-  const table = sanitizeIdentifier(
-    process.env.PG_SESSION_TABLE,
-    'whatsapp_auth_sessions',
-    TABLE_NAME_RE
-  );
-  const sessionId = sanitizeIdentifier(
-    process.env.PG_SESSION_ID,
-    'primary',
-    SESSION_ID_RE
-  );
-
   if (!connectionString || !POSTGRES_URL_RE.test(connectionString)) {
     return null;
   }
-
-  return { connectionString, table, sessionId };
+  return {
+    connectionString,
+    table: SESSION_TABLE,
+    sessionId: SESSION_ID,
+  };
 }
 
 function isPostgresConfigured() {
@@ -57,9 +43,6 @@ function isPostgresConfigured() {
 }
 
 function resolveSslConfig(connectionString) {
-  const pgSslMode = String(process.env.PGSSLMODE || '').trim().toLowerCase();
-  if (pgSslMode === 'disable') return false;
-
   try {
     const parsed = new URL(connectionString);
     const sslMode = String(parsed.searchParams.get('sslmode') || '').trim().toLowerCase();
@@ -82,7 +65,7 @@ function getSessionStorageStatus() {
     mode: cfg ? 'postgres' : 'local',
     databaseConfigured: Boolean(cfg),
     table: cfg ? cfg.table : null,
-    sessionId: cfg ? cfg.sessionId : 'primary',
+    sessionId: SESSION_ID,
     tableReady: cfg ? tableReady : false,
     lastSyncAt,
     lastError,
@@ -163,30 +146,17 @@ function withWriteQueue(fn) {
   return next;
 }
 
-function quoteTable(tableName) {
-  if (!TABLE_NAME_RE.test(tableName)) {
-    throw new Error('Invalid PostgreSQL session table name.');
-  }
-  return `"${tableName}"`;
-}
-
 async function ensureSessionTable(pool, cfg) {
-  const key = `${cfg.connectionString}|${cfg.table}`;
-  if (ensureTablePromise && ensureTableKey === key && tableReady) {
-    return ensureTablePromise;
-  }
+  const key = cfg.connectionString;
   if (ensureTablePromise && ensureTableKey === key) {
     return ensureTablePromise;
   }
 
-  const safeTable = quoteTable(cfg.table);
-  const idxName = `"idx_${cfg.table}_session_id"`;
   ensureTableKey = key;
-
   ensureTablePromise = (async () => {
     try {
       await pool.query(
-        `CREATE TABLE IF NOT EXISTS ${safeTable} (
+        `CREATE TABLE IF NOT EXISTS "${SESSION_TABLE}" (
           session_id TEXT NOT NULL,
           key_id TEXT NOT NULL,
           data JSONB NOT NULL,
@@ -195,7 +165,7 @@ async function ensureSessionTable(pool, cfg) {
         )`
       );
       await pool.query(
-        `CREATE INDEX IF NOT EXISTS ${idxName} ON ${safeTable} (session_id)`
+        `CREATE INDEX IF NOT EXISTS "idx_${SESSION_TABLE}_session_id" ON "${SESSION_TABLE}" (session_id)`
       );
       tableReady = true;
       lastError = null;
@@ -214,10 +184,9 @@ async function ensureSessionTable(pool, cfg) {
 
 async function fetchAllSessionRows(pool, cfg) {
   await ensureSessionTable(pool, cfg);
-  const safeTable = quoteTable(cfg.table);
   const res = await pool.query(
-    `SELECT key_id, data FROM ${safeTable} WHERE session_id = $1`,
-    [cfg.sessionId]
+    `SELECT key_id, data FROM "${SESSION_TABLE}" WHERE session_id = $1`,
+    [SESSION_ID]
   );
   lastSyncAt = new Date().toISOString();
   lastError = null;
@@ -227,19 +196,18 @@ async function fetchAllSessionRows(pool, cfg) {
 async function upsertSessionRows(pool, cfg, rows) {
   if (!rows.length) return;
   await ensureSessionTable(pool, cfg);
-  const safeTable = quoteTable(cfg.table);
 
   for (let i = 0; i < rows.length; i += UPSERT_BATCH_SIZE) {
     const chunk = rows.slice(i, i + UPSERT_BATCH_SIZE);
     const params = [];
     const valuesSql = chunk.map((row, idx) => {
       const base = idx * 3;
-      params.push(cfg.sessionId, row.key_id, JSON.stringify(row.data));
+      params.push(SESSION_ID, row.key_id, JSON.stringify(row.data));
       return `($${base + 1}, $${base + 2}, $${base + 3}::jsonb, NOW())`;
     });
 
     await pool.query(
-      `INSERT INTO ${safeTable} (session_id, key_id, data, updated_at)
+      `INSERT INTO "${SESSION_TABLE}" (session_id, key_id, data, updated_at)
        VALUES ${valuesSql.join(', ')}
        ON CONFLICT (session_id, key_id)
        DO UPDATE SET data = EXCLUDED.data, updated_at = NOW()`,
@@ -254,13 +222,12 @@ async function upsertSessionRows(pool, cfg, rows) {
 async function deleteSessionKeys(pool, cfg, keyIds) {
   if (!keyIds.length) return;
   await ensureSessionTable(pool, cfg);
-  const safeTable = quoteTable(cfg.table);
 
   for (let i = 0; i < keyIds.length; i += 200) {
     const chunk = keyIds.slice(i, i + 200);
     await pool.query(
-      `DELETE FROM ${safeTable} WHERE session_id = $1 AND key_id = ANY($2::text[])`,
-      [cfg.sessionId, chunk]
+      `DELETE FROM "${SESSION_TABLE}" WHERE session_id = $1 AND key_id = ANY($2::text[])`,
+      [SESSION_ID, chunk]
     );
   }
 
@@ -276,10 +243,9 @@ async function clearPostgresSession(options = {}) {
   return withWriteQueue(async () => {
     try {
       await ensureSessionTable(pool, cfg);
-      const safeTable = quoteTable(cfg.table);
       await pool.query(
-        `DELETE FROM ${safeTable} WHERE session_id = $1`,
-        [cfg.sessionId]
+        `DELETE FROM "${SESSION_TABLE}" WHERE session_id = $1`,
+        [SESSION_ID]
       );
       lastSyncAt = new Date().toISOString();
       lastError = null;
@@ -302,15 +268,13 @@ function deserializeValue(value) {
 }
 
 /**
- * Baileys multi-key auth state persisted in PostgreSQL via DATABASE_URL.
- * Automatically creates the session table on startup — works with Supabase
- * Postgres URIs, Railway Postgres, Neon, or any standard PostgreSQL server
- * without requiring a Railway Volume or manual SQL setup.
+ * Baileys multi-key auth state persisted in PostgreSQL using ONLY DATABASE_URL.
+ * Automatically creates the whatsapp_auth_sessions table on startup.
  */
 async function usePostgresAuthState(options = {}) {
   const cfg = getPostgresConfig();
   if (!cfg) {
-    throw new Error('DATABASE_URL (PostgreSQL connection string) is required for persistent sessions.');
+    throw new Error('DATABASE_URL is required for PostgreSQL persistent sessions.');
   }
 
   const pool = getOrCreatePool(cfg, options.pool);
@@ -410,6 +374,8 @@ async function usePostgresAuthState(options = {}) {
 }
 
 module.exports = {
+  SESSION_TABLE,
+  SESSION_ID,
   getPostgresConfig,
   isPostgresConfigured,
   resolveSslConfig,
