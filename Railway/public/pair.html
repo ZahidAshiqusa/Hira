@@ -102,7 +102,7 @@
         <div class="logo"><span>H</span><span>U</span></div>
         <div>
           <h1>HIRA ULFAT STUDIO · Railway Bot</h1>
-          <p>WhatsApp Pairing, Selector Menu &amp; PostgreSQL Cloud Sessions</p>
+          <p>WhatsApp Pairing, Selector Menu &amp; GitHub Cloud Sessions</p>
         </div>
       </div>
     </div>
@@ -199,8 +199,8 @@
       stateBadge.textContent = data.connected ? 'Connected' : (data.state || 'Disconnected');
       stateBadge.className = data.connected ? 'badge ok' : 'badge';
       const sessionStorage = data.sessionStorage || {};
-      storageBadge.textContent = sessionStorage.mode === 'postgres'
-        ? 'PostgreSQL Cloud Session'
+      storageBadge.textContent = sessionStorage.mode === 'github'
+        ? 'GitHub Cloud Session'
         : 'Local Session';
       phoneLine.textContent = data.connected
         ? 'Linked WhatsApp: +' + (data.phone || 'unknown')

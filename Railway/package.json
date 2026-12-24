@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test tests/railway.test.js",
-    "check": "node -c server.js && node -c shared/catalog.cjs && node -c lib/config.js && node -c lib/githubDataStore.js && node -c lib/postgresAuthState.js && node -c lib/orderStore.js && node -c lib/buttonHelper.js && node -c lib/whatsappSession.js && node -c lib/orderFlow.js && node -c lib/playCommand.js && node -c lib/apiRoutes.js"
+    "check": "node -c server.js && node -c shared/catalog.cjs && node -c lib/config.js && node -c lib/githubDataStore.js && node -c lib/githubAuthState.js && node -c lib/orderStore.js && node -c lib/buttonHelper.js && node -c lib/whatsappSession.js && node -c lib/orderFlow.js && node -c lib/playCommand.js && node -c lib/apiRoutes.js"
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
@@ -20,7 +20,6 @@
     "dotenv": "^16.4.5",
     "express": "^4.21.2",
     "kango-wa": "^1.0.4",
-    "pg": "^8.13.1",
     "pino": "^8.21.0",
     "qrcode": "^1.5.4",
     "yt-search": "^2.12.1"

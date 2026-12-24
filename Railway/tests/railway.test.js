@@ -259,110 +259,89 @@ test('HTTP server enforces auth, matches website HMAC token, serves /pair, and s
   }
 });
 
-test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON creds/keys, deletes keys, and never leaks secrets', async () => {
-  const pgAuth = require('../lib/postgresAuthState');
-  const testUrl = 'postgresql://postgres:SUPER_SECRET_PG_PASS_999@db.example-host.test:5432/postgres';
-  process.env.DATABASE_URL = testUrl;
+test('GitHub auth state persists BufferJSON creds/keys in data/whatsapp-session.json, deletes keys, resets session, and never leaks tokens', async () => {
+  const ghAuth = require('../lib/githubAuthState');
+  process.env.GITHUB_TOKEN = 'ghp_FAKE_SESSION_SECRET_777';
+  process.env.GITHUB_REPO = 'acme/private-bot-data';
+  githubStore.clearGitHubCache();
 
-  assert.deepEqual(pgAuth.resolveSslConfig(testUrl), { rejectUnauthorized: false });
-  assert.equal(pgAuth.resolveSslConfig('postgresql://user:pass@localhost:5432/db'), false);
-  assert.equal(pgAuth.resolveSslConfig(`${testUrl}?sslmode=disable`), false);
-  assert.ok(!pgAuth.sanitizeErrorMessage(new Error(`failed connecting to ${testUrl}`)).includes('SUPER_SECRET_PG_PASS_999'));
+  let fileContent = null;
+  let fileSha = null;
+  let putCalls = 0;
+  let deleteCalls = 0;
+  const origFetch = global.fetch;
 
-  const db = new Map();
-  const executedSql = [];
-  let createdTableCount = 0;
-
-  const fakePool = {
-    on: () => {},
-    end: async () => {},
-    query: async (sql, params = []) => {
-      const normalized = String(sql).replace(/\s+/g, ' ').trim();
-      executedSql.push({ sql: normalized, params });
-
-      if (/^CREATE TABLE IF NOT EXISTS/i.test(normalized)) {
-        createdTableCount += 1;
-        assert.match(normalized, /"whatsapp_auth_sessions"/);
-        return { rows: [], rowCount: 0 };
-      }
-      if (/^CREATE INDEX IF NOT EXISTS/i.test(normalized)) {
-        return { rows: [], rowCount: 0 };
-      }
-      if (/^SELECT key_id, data FROM/i.test(normalized)) {
-        assert.ok(createdTableCount >= 1, 'Table must be auto-created before SELECT');
-        assert.equal(params[0], 'primary');
-        const rows = [];
-        for (const [k, v] of db.entries()) {
-          if (k.startsWith(`${params[0]}:`)) {
-            rows.push({ key_id: k.slice(params[0].length + 1), data: JSON.parse(v) });
-          }
-        }
-        return { rows, rowCount: rows.length };
-      }
-      if (/^INSERT INTO/i.test(normalized)) {
-        for (let i = 0; i < params.length; i += 3) {
-          db.set(`${params[i]}:${params[i + 1]}`, params[i + 2]);
-        }
-        return { rows: [], rowCount: params.length / 3 };
-      }
-      if (/^DELETE FROM .* ANY\(\$2::text\[\]\)/i.test(normalized)) {
-        const sid = params[0];
-        for (const keyId of params[1]) {
-          db.delete(`${sid}:${keyId}`);
-        }
-        return { rows: [], rowCount: params[1].length };
-      }
-      if (/^DELETE FROM/i.test(normalized)) {
-        const sid = params[0];
-        for (const k of [...db.keys()]) {
-          if (k.startsWith(`${sid}:`)) db.delete(k);
-        }
-        return { rows: [], rowCount: 0 };
-      }
-      throw new Error(`Unexpected SQL in test: ${normalized}`);
-    },
+  global.fetch = async (url, opts = {}) => {
+    const u = String(url);
+    const method = String(opts.method || 'GET').toUpperCase();
+    if (u.endsWith('/repos/acme/private-bot-data')) {
+      return new Response(JSON.stringify({ default_branch: 'main' }), { status: 200 });
+    }
+    if (u.includes('/contents/data/whatsapp-session.json') && method === 'GET') {
+      if (!fileContent) return new Response('{}', { status: 404 });
+      return new Response(
+        JSON.stringify({ sha: fileSha, content: Buffer.from(fileContent).toString('base64') }),
+        { status: 200 }
+      );
+    }
+    if (u.includes('/contents/data/whatsapp-session.json') && method === 'PUT') {
+      putCalls += 1;
+      fileContent = Buffer.from(JSON.parse(opts.body).content, 'base64').toString('utf8');
+      fileSha = `sha-put-${putCalls}`;
+      return new Response(JSON.stringify({ content: { sha: fileSha } }), { status: 200 });
+    }
+    if (u.includes('/contents/data/whatsapp-session.json') && method === 'DELETE') {
+      deleteCalls += 1;
+      fileContent = null;
+      fileSha = null;
+      return new Response(JSON.stringify({ content: null }), { status: 200 });
+    }
+    return new Response('unexpected', { status: 500 });
   };
 
-  pgAuth.setPoolFactoryForTests(() => fakePool);
-
   try {
-    const auth = await pgAuth.usePostgresAuthState();
-    assert.ok(createdTableCount >= 1, 'Expected automatic CREATE TABLE IF NOT EXISTS');
+    const auth = await ghAuth.useGitHubAuthState({ debounceMs: 0 });
+    assert.ok(auth.state.creds, 'Should initialize fresh creds on 404');
 
     await auth.saveCreds();
-    assert.ok(db.has('primary:creds'), 'creds row should persist in PostgreSQL');
+    assert.equal(putCalls, 1);
+    assert.ok(fileContent && !fileContent.includes('\n  '), 'Session JSON should be compact');
 
     const sampleBuf = Buffer.from([1, 2, 3, 4, 255]);
     await auth.state.keys.set({ 'pre-key': { '42': { public: sampleBuf } } });
-    assert.ok(db.has('primary:pre-key-42'), 'pre-key row should persist');
+    assert.equal(putCalls, 2);
 
     // Reload fresh adapter and verify BufferJSON roundtrip
-    const reloaded = await pgAuth.usePostgresAuthState();
+    githubStore.clearGitHubCache();
+    const reloaded = await ghAuth.useGitHubAuthState({ debounceMs: 0 });
     const got = await reloaded.state.keys.get('pre-key', ['42']);
     assert.ok(Buffer.isBuffer(got['42'].public));
     assert.deepEqual(got['42'].public, sampleBuf);
 
-    // Delete single key using parameterized ANY($2::text[])
+    // Delete single key
     await reloaded.state.keys.set({ 'pre-key': { '42': null } });
-    assert.equal(db.has('primary:pre-key-42'), false);
+    const parsedAfterDelete = JSON.parse(fileContent);
+    assert.equal('pre-key-42' in parsedAfterDelete.entries, false);
 
-    // Clear whole session
-    await reloaded.clearSession();
-    assert.equal(db.size, 0);
+    // Status exposes github mode & sessionPath, never token
+    const st = ghAuth.getSessionStorageStatus();
+    assert.equal(st.mode, 'github');
+    assert.equal(st.githubConfigured, true);
+    assert.equal(st.sessionPath, 'data/whatsapp-session.json');
+    assert.equal(st.sessionReady, true);
+    assert.ok(!JSON.stringify(st).includes('ghp_FAKE_SESSION_SECRET_777'));
+    assert.ok(!ghAuth.sanitizeErrorMessage(new Error('Bad token ghp_FAKE_SESSION_SECRET_777')).includes('ghp_FAKE_SESSION_SECRET_777'));
 
-    // Status exposes mode & tableReady, never DATABASE_URL or password
-    const st = pgAuth.getSessionStorageStatus();
-    assert.equal(st.mode, 'postgres');
-    assert.equal(st.databaseConfigured, true);
-    assert.equal(st.tableReady, true);
-    assert.equal(st.table, 'whatsapp_auth_sessions');
-    assert.equal(st.sessionId, 'primary');
-    assert.ok(!JSON.stringify(st).includes('SUPER_SECRET_PG_PASS_999'));
-    assert.ok(!JSON.stringify(st).includes('postgresql://'));
+    // Clear whole session issues DELETE
+    const cleared = await reloaded.clearSession();
+    assert.equal(cleared.cleared, true);
+    assert.equal(deleteCalls, 1);
+    assert.equal(fileContent, null);
   } finally {
-    await pgAuth.closePostgresPool();
-    pgAuth.setPoolFactoryForTests(null);
-    delete process.env.DATABASE_URL;
+    global.fetch = origFetch;
+    delete process.env.GITHUB_TOKEN;
+    delete process.env.GITHUB_REPO;
+    githubStore.clearGitHubCache();
   }
 });
 

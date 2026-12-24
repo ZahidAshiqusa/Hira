@@ -17,13 +17,13 @@ const { SESSIONS_DIR } = require('./config');
 const { normalizeWa } = require('./orderStore');
 const { extractInputText, handleOrderMessage, pruneStaleFlows } = require('./orderFlow');
 const { handleHiddenPlayCommand } = require('./playCommand');
+const { isGitHubConfigured } = require('./githubDataStore');
 const {
-  isPostgresConfigured,
-  usePostgresAuthState,
-  clearPostgresSession,
-  closePostgresPool,
+  useGitHubAuthState,
+  flushGitHubSession,
+  clearGitHubSession,
   getSessionStorageStatus,
-} = require('./postgresAuthState');
+} = require('./githubAuthState');
 
 const SESSION_FOLDER = path.join(SESSIONS_DIR, 'primary');
 const FALLBACK_BAILEYS_VERSION = [2, 3000, 1015901307];
@@ -100,9 +100,9 @@ function scheduleReconnect() {
 }
 
 async function clearStoredSession() {
-  if (isPostgresConfigured()) {
-    await clearPostgresSession().catch((err) => {
-      console.warn('[whatsapp] Could not clear PostgreSQL session:', err?.message || err);
+  if (isGitHubConfigured()) {
+    await clearGitHubSession().catch((err) => {
+      console.warn('[whatsapp] Could not clear GitHub session:', err?.message || err);
     });
   }
   try {
@@ -111,11 +111,11 @@ async function clearStoredSession() {
 }
 
 async function loadAuthState() {
-  if (isPostgresConfigured()) {
-    console.log('[whatsapp] Using PostgreSQL persistent session storage (DATABASE_URL).');
-    return await usePostgresAuthState();
+  if (isGitHubConfigured()) {
+    console.log('[whatsapp] Using GitHub persistent session storage (data/whatsapp-session.json).');
+    return await useGitHubAuthState();
   }
-  console.log('[whatsapp] DATABASE_URL not set — using local file session fallback.');
+  console.log('[whatsapp] GITHUB_TOKEN / GITHUB_REPO not set — using local file session fallback.');
   fs.mkdirSync(SESSION_FOLDER, { recursive: true });
   return await useMultiFileAuthState(SESSION_FOLDER);
 }
@@ -194,6 +194,9 @@ async function startWhatsAppBot() {
           const rawId = String(sock.user?.id || '').split(':')[0].split('@')[0];
           connectedPhone = normalizeWa(rawId) || rawId || null;
           console.log(`[whatsapp] Connected as +${connectedPhone || 'unknown'}`);
+          if (isGitHubConfigured()) {
+            flushGitHubSession().catch(() => {});
+          }
         }
 
         if (connection === 'close') {
@@ -239,7 +242,7 @@ async function startWhatsAppBot() {
     } catch (err) {
       activeSocket = null;
       connectionState = 'disconnected';
-      lastError = String(err?.message || err).slice(0, 220);
+      lastError = String(err?.message || err).slice(0, 360);
       console.error('[whatsapp] Failed to start socket:', lastError);
       scheduleReconnect();
     } finally {
@@ -359,7 +362,9 @@ async function shutdownWhatsAppBot() {
     }
   } catch {}
   activeSocket = null;
-  await closePostgresPool();
+  if (isGitHubConfigured()) {
+    await flushGitHubSession().catch(() => {});
+  }
 }
 
 module.exports = {

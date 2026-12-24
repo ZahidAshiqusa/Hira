@@ -268,8 +268,9 @@ async function readGitHubJson(repoPath, { fallback = [], force = false } = {}) {
   }
 }
 
-async function putGitHubJsonOnce(cfg, branch, repoPath, data, message, sha) {
-  const encodedContent = Buffer.from(JSON.stringify(data, null, 2), 'utf8').toString('base64');
+async function putGitHubJsonOnce(cfg, branch, repoPath, data, message, sha, compact = false) {
+  const jsonText = compact ? JSON.stringify(data) : JSON.stringify(data, null, 2);
+  const encodedContent = Buffer.from(jsonText, 'utf8').toString('base64');
   const body = {
     message: String(message || `Update ${repoPath}`).slice(0, 120),
     content: encodedContent,
@@ -291,7 +292,8 @@ function withWriteLock(taskFn) {
   return next;
 }
 
-async function writeGitHubJson(repoPath, data, message) {
+async function writeGitHubJson(repoPath, data, message, options = {}) {
+  const compact = Boolean(options?.compact);
   return withWriteLock(async () => {
     const cfg = getGitHubConfig();
     if (!cfg) {
@@ -304,15 +306,15 @@ async function writeGitHubJson(repoPath, data, message) {
       let currentSha = fileCache.get(cacheKey)?.sha || null;
 
       if (!currentSha) {
-        const latest = await readGitHubJson(repoPath, { fallback: [], force: true });
+        const latest = await readGitHubJson(repoPath, { fallback: null, force: true });
         currentSha = latest.sha || null;
       }
 
-      let res = await putGitHubJsonOnce(cfg, branch, repoPath, data, message, currentSha);
+      let res = await putGitHubJsonOnce(cfg, branch, repoPath, data, message, currentSha, compact);
 
       if (res.status === 409 || res.status === 422) {
-        const refreshed = await readGitHubJson(repoPath, { fallback: [], force: true });
-        res = await putGitHubJsonOnce(cfg, branch, repoPath, data, message, refreshed.sha || null);
+        const refreshed = await readGitHubJson(repoPath, { fallback: null, force: true });
+        res = await putGitHubJsonOnce(cfg, branch, repoPath, data, message, refreshed.sha || null, compact);
       }
 
       if (!res.ok) {
@@ -326,6 +328,70 @@ async function writeGitHubJson(repoPath, data, message) {
       lastSyncAt = new Date().toISOString();
       lastError = null;
       return { configured: true, saved: true, sha: nextSha };
+    } catch (err) {
+      lastError = String(err?.message || err).slice(0, 220);
+      throw err;
+    }
+  });
+}
+
+async function deleteGitHubFile(repoPath, message) {
+  return withWriteLock(async () => {
+    const cfg = getGitHubConfig();
+    if (!cfg) {
+      return { configured: false, deleted: false };
+    }
+
+    try {
+      const branch = await resolveDefaultBranch(cfg);
+      const cacheKey = `${cfg.fullName}:${repoPath}`;
+      const latest = await readGitHubJson(repoPath, { fallback: null, force: true });
+      const currentSha = latest.sha || null;
+
+      if (!currentSha) {
+        fileCache.delete(cacheKey);
+        lastSyncAt = new Date().toISOString();
+        lastError = null;
+        return { configured: true, deleted: true, missing: true };
+      }
+
+      const url = `${GITHUB_API_BASE}/repos/${cfg.owner}/${cfg.repo}/contents/${encodeRepoPath(repoPath)}`;
+      let res = await fetch(url, {
+        method: 'DELETE',
+        headers: githubHeaders(cfg.token),
+        body: JSON.stringify({
+          message: String(message || `Delete ${repoPath}`).slice(0, 120),
+          sha: currentSha,
+          branch,
+        }),
+      });
+
+      if (res.status === 409) {
+        const refreshed = await readGitHubJson(repoPath, { fallback: null, force: true });
+        if (!refreshed.sha) {
+          fileCache.delete(cacheKey);
+          return { configured: true, deleted: true, missing: true };
+        }
+        res = await fetch(url, {
+          method: 'DELETE',
+          headers: githubHeaders(cfg.token),
+          body: JSON.stringify({
+            message: String(message || `Delete ${repoPath}`).slice(0, 120),
+            sha: refreshed.sha,
+            branch,
+          }),
+        });
+      }
+
+      if (!res.ok && res.status !== 404) {
+        const msg = await extractGitHubError(res);
+        throw new Error(`GitHub delete failed for ${repoPath} (${res.status}): ${msg}`);
+      }
+
+      fileCache.delete(cacheKey);
+      lastSyncAt = new Date().toISOString();
+      lastError = null;
+      return { configured: true, deleted: true };
     } catch (err) {
       lastError = String(err?.message || err).slice(0, 220);
       throw err;
@@ -348,5 +414,6 @@ module.exports = {
   deriveClientsFromOrders,
   readGitHubJson,
   writeGitHubJson,
+  deleteGitHubFile,
   clearGitHubCache,
 };
