@@ -147,6 +147,13 @@ function buildValidatedOrderPayload(body = {}) {
     return { error: 'Please enter a valid Gmail or email address.' };
   }
 
+  const rawTitle = sanitizeText(body.brandTitle, 160);
+  const rawLogoTitle = sanitizeText(body.logoTitle, 120);
+  const rawTagline = sanitizeText(body.tagline, 120);
+  const combinedTitle =
+    rawTitle ||
+    [rawLogoTitle, rawTagline].filter(Boolean).join(' — ').slice(0, 160);
+
   return {
     phone,
     payload: {
@@ -154,9 +161,9 @@ function buildValidatedOrderPayload(body = {}) {
       productName: product.name,
       price: product.price,
       priceLabel: product.priceLabel,
-      designStyle: sanitizeText(body.designStyle, 120) || product.styleOptions[0] || '',
+      designStyle: sanitizeText(body.designStyle, 120),
       brandName,
-      brandTitle: sanitizeText(body.brandTitle, 160),
+      brandTitle: combinedTitle,
       projectDetails: sanitizeText(body.projectDetails, 1200),
       sampleImage: sanitizeSampleImage(body.sampleImage),
       sampleFileName: sanitizeText(body.sampleFileName, 120) || null,
@@ -460,9 +467,9 @@ function formatReceiptText(order) {
     `Order ID: *${order.id}*`,
     `Status: *${order.status}*`,
     `Service: ${order.productName} (${order.priceLabel})`,
-    `Style: ${order.designStyle || 'Standard'}`,
+    order.designStyle ? `Style: ${order.designStyle}` : '',
     `Brand / Project: ${order.brandName}`,
-    order.brandTitle ? `Tagline: ${order.brandTitle}` : '',
+    order.brandTitle ? `Title / Tagline: ${order.brandTitle}` : '',
     order.projectDetails ? `Details: ${order.projectDetails}` : '',
     `Customer: ${order.customerName}`,
     `WhatsApp: +${order.whatsapp}`,

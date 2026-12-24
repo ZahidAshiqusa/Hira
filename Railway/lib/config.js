@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const { STUDIO_BRAND } = require('../shared/catalog.cjs');
 
-// Local fallback directory used only when Supabase env vars or GitHub env vars are unset
+// Local fallback directory used only when DATABASE_URL or GitHub env vars are unset
 const DATA_DIR = path.resolve(process.env.DATA_DIR || path.join(__dirname, '..', 'data'));
 const SESSIONS_DIR = path.join(DATA_DIR, 'sessions');
 const ORDERS_FILE = path.join(DATA_DIR, 'orders.json');

@@ -80,6 +80,7 @@
     "safe-stable-stringify": "^2.5.0",
     "sequelize": "^6.37.8",
     "set-cookie": "^0.0.4",
+    "sharp": "^0.35.6",
     "tough-cookie": "^5.0.0",
     "translate-google-api": "^1.0.4",
     "vite": "^8.3.0",

@@ -66,9 +66,9 @@ export function buildOrderConfirmationWhatsAppUrl(order: StoredOrder): string {
     `My order is confirmed!`,
     `Order ID: ${order.id}`,
     `Service: ${order.productName} (${order.priceLabel})`,
-    `Style: ${order.designStyle || 'Standard'}`,
-    `Brand: ${order.brandName}`,
-    order.brandTitle ? `Tagline: ${order.brandTitle}` : '',
+    order.designStyle ? `Style: ${order.designStyle}` : '',
+    `Logo / Brand Name: ${order.brandName}`,
+    order.brandTitle ? `Title / Tagline: ${order.brandTitle}` : '',
     `Name: ${order.customerName}`,
   ].filter(Boolean);
   return `${STUDIO_BRAND.whatsappUrl}?text=${encodeURIComponent(lines.join('\n'))}`;
@@ -86,9 +86,10 @@ export function buildCustomerWhatsAppUrl(order: StoredOrder): string {
 
 export interface OrderStep1Draft {
   productId: string;
-  designStyle: string;
+  designStyle?: string;
   brandName: string;
   brandTitle: string;
+  tagline?: string;
   projectDetails: string;
   sampleImage: string | null;
   sampleFileName: string | null;
@@ -102,11 +103,8 @@ export function validateOrderStep1(draft: OrderStep1Draft): Record<string, strin
   if (!draft.productId) {
     errors.productId = 'Please select a service package.';
   }
-  if (!draft.designStyle.trim()) {
-    errors.designStyle = 'Please select a design style.';
-  }
   if (!draft.brandName.trim()) {
-    errors.brandName = 'Brand, logo, or website name is required.';
+    errors.brandName = 'Logo or brand name is required.';
   }
   if (!draft.customerName.trim()) {
     errors.customerName = 'Your full name is required.';
@@ -206,9 +204,9 @@ export function buildOrderSummaryText(order: StoredOrder): string {
     `Source: ${order.source === 'website' ? 'Website (OTP Verified)' : 'WhatsApp (Direct)'}`,
     `Status: ${order.status}`,
     `Service: ${order.productName} (${order.priceLabel})`,
-    `Style: ${order.designStyle || 'Standard'}`,
-    `Brand / Project: ${order.brandName}`,
-    order.brandTitle ? `Tagline: ${order.brandTitle}` : '',
+    order.designStyle ? `Style: ${order.designStyle}` : '',
+    `Logo / Brand Name: ${order.brandName}`,
+    order.brandTitle ? `Title / Tagline: ${order.brandTitle}` : '',
     order.projectDetails ? `Details: ${order.projectDetails}` : '',
     `Customer: ${order.customerName}`,
     `WhatsApp: +${normalizeWhatsAppNumber(order.whatsapp)}`,

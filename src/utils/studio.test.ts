@@ -96,18 +96,18 @@ test('formatPkr renders PKR symbol with commas and handles custom quotes', () =>
 });
 
 test('filterServicesByCategory filters exact catalog counts', () => {
-  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'All').length, 8);
+  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'All').length, 9);
   assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Logo Packages').length, 2);
   assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Design Services').length, 4);
-  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Web & Typing').length, 2);
+  assert.equal(filterServicesByCategory(SERVICES_CATALOG, 'Web & Typing').length, 3);
 });
 
 test('validateOrderStep1 rejects missing required fields and accepts valid input', () => {
   const invalid = validateOrderStep1({
     productId: '',
-    designStyle: '',
     brandName: '',
     brandTitle: '',
+    tagline: '',
     projectDetails: '',
     sampleImage: null,
     sampleFileName: null,
@@ -116,7 +116,7 @@ test('validateOrderStep1 rejects missing required fields and accepts valid input
     email: 'not-an-email',
   });
   assert.ok(invalid.productId);
-  assert.ok(invalid.designStyle);
+  assert.equal(invalid.designStyle, undefined);
   assert.ok(invalid.brandName);
   assert.ok(invalid.customerName);
   assert.ok(invalid.whatsapp);
@@ -124,10 +124,10 @@ test('validateOrderStep1 rejects missing required fields and accepts valid input
 
   const valid = validateOrderStep1({
     productId: 'premium-logo',
-    designStyle: 'Luxury Royal Gold',
     brandName: 'Hira Craft',
     brandTitle: 'Artisan Goods',
-    projectDetails: 'Gold emblem',
+    tagline: 'Handcrafted Quality',
+    projectDetails: 'Minimalist blue and red mark',
     sampleImage: null,
     sampleFileName: null,
     customerName: 'Ayesha Khan',

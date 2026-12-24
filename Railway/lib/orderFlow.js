@@ -104,7 +104,7 @@ async function sendServicesSelectorMenu(sock, chatId, quotedMsg = undefined) {
     `Assalam-o-Alaikum! Welcome to *${STUDIO_BRAND.name}*`,
     `_${STUDIO_BRAND.tagline}_`,
     '',
-    'Tap *Select Service* below to browse all 8 packages and place your order directly in WhatsApp (no OTP required).',
+    `Tap *Select Service* below to browse all ${SERVICES_CATALOG.length} packages and place your order directly in WhatsApp (no OTP required).`,
   ].join('\n');
 
   await sendSelectorMenu(
@@ -159,9 +159,9 @@ async function notifyAdminOfOrder(sock, order) {
     '*New WhatsApp Order (Direct)*',
     `Order ID: *${order.id}*`,
     `Service: ${order.productName} (${order.priceLabel})`,
-    `Style: ${order.designStyle || 'Standard'}`,
+    order.designStyle ? `Style: ${order.designStyle}` : '',
     `Brand / Project: ${order.brandName}`,
-    order.brandTitle ? `Tagline: ${order.brandTitle}` : '',
+    order.brandTitle ? `Title / Tagline: ${order.brandTitle}` : '',
     order.projectDetails ? `Details: ${order.projectDetails}` : '',
     order.sampleImage ? 'Sample Image: Attached' : '',
     `Customer: ${order.customerName}`,
@@ -371,9 +371,9 @@ async function handleOrderMessage(sock, msg) {
         '',
         `Order ID: *${savedOrder.id}*`,
         `Service: ${savedOrder.productName} (${savedOrder.priceLabel})`,
-        `Style: ${savedOrder.designStyle || 'Standard'}`,
+        savedOrder.designStyle ? `Style: ${savedOrder.designStyle}` : '',
         `Brand / Project: ${savedOrder.brandName}`,
-        savedOrder.brandTitle ? `Tagline: ${savedOrder.brandTitle}` : '',
+        savedOrder.brandTitle ? `Title / Tagline: ${savedOrder.brandTitle}` : '',
         savedOrder.projectDetails ? `Details: ${savedOrder.projectDetails}` : '',
         savedOrder.sampleImage ? 'Sample Reference: Received' : '',
         `Name: ${savedOrder.customerName}`,

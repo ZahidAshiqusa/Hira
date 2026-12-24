@@ -8,7 +8,7 @@ dotenv.config({ override: false });
 
 const { getAllowedOrigins } = require('./lib/config');
 const { createApiRouter } = require('./lib/apiRoutes');
-const { startWhatsAppBot, getSessionStatus } = require('./lib/whatsappSession');
+const { startWhatsAppBot, getSessionStatus, shutdownWhatsAppBot } = require('./lib/whatsappSession');
 const { getStorageStatus } = require('./lib/orderStore');
 
 const app = express();
@@ -74,7 +74,7 @@ app.use((err, _req, res, _next) => {
   res.status(500).json({ error: 'Internal server error' });
 });
 
-app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, () => {
   console.log(`[server] HIRA ULFAT STUDIO Railway bot listening on http://${HOST}:${PORT}`);
   if (process.env.DISABLE_BOT_AUTOSTART !== 'true') {
     startWhatsAppBot().catch((err) => {
@@ -82,3 +82,18 @@ app.listen(PORT, HOST, () => {
     });
   }
 });
+
+let shuttingDown = false;
+async function handleShutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[server] Received ${signal}, shutting down gracefully...`);
+  try {
+    await shutdownWhatsAppBot();
+  } catch {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+}
+
+process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+process.on('SIGINT', () => handleShutdown('SIGINT'));

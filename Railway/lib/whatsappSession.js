@@ -18,13 +18,17 @@ const { normalizeWa } = require('./orderStore');
 const { extractInputText, handleOrderMessage, pruneStaleFlows } = require('./orderFlow');
 const { handleHiddenPlayCommand } = require('./playCommand');
 const {
-  isSupabaseConfigured,
-  useSupabaseAuthState,
-  clearSupabaseSession,
+  isPostgresConfigured,
+  usePostgresAuthState,
+  clearPostgresSession,
+  closePostgresPool,
   getSessionStorageStatus,
-} = require('./supabaseAuthState');
+} = require('./postgresAuthState');
 
 const SESSION_FOLDER = path.join(SESSIONS_DIR, 'primary');
+const FALLBACK_BAILEYS_VERSION = [2, 3000, 1015901307];
+const VERSION_FETCH_TIMEOUT_MS = 4_000;
+const PAIR_SOCKET_WAIT_MS = 15_000;
 
 let activeSocket = null;
 let connectionState = 'disconnected'; // disconnected | connecting | qr | connected
@@ -34,10 +38,18 @@ let connectedPhone = null;
 let lastError = null;
 let reconnectTimer = null;
 let reconnectAttempts = 0;
-let isStarting = false;
+let startPromise = null;
 let manualLogout = false;
+let isShuttingDown = false;
 
-setInterval(() => pruneStaleFlows(), 5 * 60_000).unref();
+const pruneInterval = setInterval(() => pruneStaleFlows(), 5 * 60_000);
+pruneInterval.unref();
+
+function makeHttpError(message, statusCode) {
+  const err = new Error(message);
+  err.statusCode = statusCode;
+  return err;
+}
 
 function getSessionStatus() {
   return {
@@ -58,18 +70,25 @@ function getActiveSocket() {
 async function sendTextMessage(rawPhone, text) {
   const sock = getActiveSocket();
   if (!sock) {
-    throw new Error('WhatsApp bot is not connected.');
+    throw makeHttpError('WhatsApp bot is not connected.', 503);
   }
   const clean = normalizeWa(rawPhone);
   if (clean.length < 10) {
-    throw new Error('Invalid WhatsApp number.');
+    throw makeHttpError('Invalid WhatsApp number.', 400);
   }
   const jid = `${clean}@s.whatsapp.net`;
   return await sock.sendMessage(jid, { text: String(text || '') });
 }
 
+function clearReconnectTimer() {
+  if (reconnectTimer) {
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  }
+}
+
 function scheduleReconnect() {
-  if (manualLogout || reconnectTimer) return;
+  if (manualLogout || isShuttingDown || reconnectTimer) return;
   reconnectAttempts += 1;
   const delayMs = Math.min(30_000, 2_000 * Math.pow(1.5, Math.min(reconnectAttempts, 6)));
   reconnectTimer = setTimeout(() => {
@@ -81,9 +100,9 @@ function scheduleReconnect() {
 }
 
 async function clearStoredSession() {
-  if (isSupabaseConfigured()) {
-    await clearSupabaseSession().catch((err) => {
-      console.warn('[whatsapp] Could not clear Supabase session:', err?.message || err);
+  if (isPostgresConfigured()) {
+    await clearPostgresSession().catch((err) => {
+      console.warn('[whatsapp] Could not clear PostgreSQL session:', err?.message || err);
     });
   }
   try {
@@ -92,133 +111,212 @@ async function clearStoredSession() {
 }
 
 async function loadAuthState() {
-  if (isSupabaseConfigured()) {
-    console.log('[whatsapp] Using Supabase persistent session storage.');
-    return await useSupabaseAuthState();
+  if (isPostgresConfigured()) {
+    console.log('[whatsapp] Using PostgreSQL persistent session storage (DATABASE_URL).');
+    return await usePostgresAuthState();
   }
-  console.log('[whatsapp] Supabase env vars not set — using local file session fallback.');
+  console.log('[whatsapp] DATABASE_URL not set — using local file session fallback.');
   fs.mkdirSync(SESSION_FOLDER, { recursive: true });
   return await useMultiFileAuthState(SESSION_FOLDER);
 }
 
+async function fetchBaileysVersionSafe() {
+  let timer;
+  try {
+    const timeoutPromise = new Promise((resolve) => {
+      timer = setTimeout(() => resolve({ version: FALLBACK_BAILEYS_VERSION }), VERSION_FETCH_TIMEOUT_MS);
+    });
+    const result = await Promise.race([
+      fetchLatestBaileysVersion().catch(() => ({ version: FALLBACK_BAILEYS_VERSION })),
+      timeoutPromise,
+    ]);
+    return Array.isArray(result?.version) ? result.version : FALLBACK_BAILEYS_VERSION;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 async function startWhatsAppBot() {
-  if (isStarting) return;
-  isStarting = true;
+  if (isShuttingDown) return;
+  if (startPromise) return startPromise;
+
+  clearReconnectTimer();
   manualLogout = false;
   lastError = null;
   connectionState = 'connecting';
 
-  try {
-    const { state, saveCreds } = await loadAuthState();
-    const { version } = await fetchLatestBaileysVersion().catch(() => ({ version: [2, 3000, 1015901307] }));
-    const logger = pino({ level: 'silent' });
+  startPromise = (async () => {
+    try {
+      const { state, saveCreds } = await loadAuthState();
+      const version = await fetchBaileysVersionSafe();
+      const logger = pino({ level: 'silent' });
 
-    const sock = makeWASocket({
-      version,
-      logger,
-      auth: {
-        creds: state.creds,
-        keys: makeCacheableSignalKeyStore(state.keys, logger),
-      },
-      printQRInTerminal: false,
-      browser: ['HIRA ULFAT STUDIO', 'Chrome', '126.0.0'],
-      markOnlineOnConnect: false,
-      syncFullHistory: false,
-    });
+      if (isShuttingDown || manualLogout) return;
 
-    activeSocket = sock;
+      const sock = makeWASocket({
+        version,
+        logger,
+        auth: {
+          creds: state.creds,
+          keys: makeCacheableSignalKeyStore(state.keys, logger),
+        },
+        printQRInTerminal: false,
+        browser: ['HIRA ULFAT STUDIO', 'Chrome', '126.0.0'],
+        markOnlineOnConnect: false,
+        syncFullHistory: false,
+      });
 
-    sock.ev.on('creds.update', saveCreds);
+      activeSocket = sock;
 
-    sock.ev.on('connection.update', async (update) => {
-      const { connection, lastDisconnect, qr } = update;
+      sock.ev.on('creds.update', saveCreds);
 
-      if (qr) {
-        connectionState = 'qr';
-        pairingCode = null;
-        try {
-          qrDataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 2 });
-        } catch {
-          qrDataUrl = null;
+      sock.ev.on('connection.update', async (update) => {
+        const { connection, lastDisconnect, qr } = update;
+
+        if (qr) {
+          connectionState = 'qr';
+          pairingCode = null;
+          lastError = null;
+          try {
+            qrDataUrl = await QRCode.toDataURL(qr, { width: 320, margin: 2 });
+          } catch {
+            qrDataUrl = null;
+          }
+          console.log('[whatsapp] QR ready — open /pair to link your WhatsApp.');
         }
-        console.log('[whatsapp] QR ready — open /pair to link your WhatsApp.');
-      }
 
-      if (connection === 'open') {
-        connectionState = 'connected';
-        qrDataUrl = null;
-        pairingCode = null;
-        reconnectAttempts = 0;
-        lastError = null;
-        const rawId = String(sock.user?.id || '').split(':')[0].split('@')[0];
-        connectedPhone = normalizeWa(rawId) || rawId || null;
-        console.log(`[whatsapp] Connected as +${connectedPhone || 'unknown'}`);
-      }
+        if (connection === 'open') {
+          connectionState = 'connected';
+          qrDataUrl = null;
+          pairingCode = null;
+          reconnectAttempts = 0;
+          lastError = null;
+          const rawId = String(sock.user?.id || '').split(':')[0].split('@')[0];
+          connectedPhone = normalizeWa(rawId) || rawId || null;
+          console.log(`[whatsapp] Connected as +${connectedPhone || 'unknown'}`);
+        }
 
-      if (connection === 'close') {
-        const statusCode = new Boom(lastDisconnect?.error)?.output?.statusCode;
-        const isLoggedOut = statusCode === DisconnectReason.loggedOut;
-        activeSocket = null;
-        connectedPhone = null;
-        qrDataUrl = null;
+        if (connection === 'close') {
+          if (activeSocket === sock) {
+            activeSocket = null;
+          }
+          const statusCode = new Boom(lastDisconnect?.error)?.output?.statusCode;
+          const isLoggedOut = statusCode === DisconnectReason.loggedOut;
+          connectedPhone = null;
+          qrDataUrl = null;
 
-        if (isLoggedOut) {
-          connectionState = 'disconnected';
-          lastError = 'Session logged out from WhatsApp. Please re-pair.';
-          console.warn('[whatsapp] Logged out — clearing session credentials.');
-          await clearStoredSession();
-          if (!manualLogout) {
+          if (isLoggedOut) {
+            connectionState = 'disconnected';
+            lastError = 'Session logged out from WhatsApp. Please re-pair.';
+            console.warn('[whatsapp] Logged out — clearing session credentials.');
+            await clearStoredSession();
+            if (!manualLogout && !isShuttingDown) {
+              scheduleReconnect();
+            }
+          } else {
+            connectionState = 'disconnected';
+            lastError = lastDisconnect?.error?.message || 'Connection closed, reconnecting...';
             scheduleReconnect();
           }
-        } else {
-          connectionState = 'disconnected';
-          lastError = lastDisconnect?.error?.message || 'Connection closed, reconnecting...';
-          scheduleReconnect();
         }
-      }
-    });
+      });
 
-    sock.ev.on('messages.upsert', async (event) => {
-      if (event.type !== 'notify') return;
-      const list = Array.isArray(event.messages) ? event.messages : [];
-      for (const msg of list) {
-        try {
-          if (!msg?.message || msg.key?.fromMe) continue;
-          const text = extractInputText(msg);
-          const handledPlay = await handleHiddenPlayCommand(sock, msg, text);
-          if (handledPlay) continue;
-          await handleOrderMessage(sock, msg);
-        } catch (err) {
-          console.error('[whatsapp] message handler error:', err?.message || err);
+      sock.ev.on('messages.upsert', async (event) => {
+        if (event.type !== 'notify') return;
+        const list = Array.isArray(event.messages) ? event.messages : [];
+        for (const msg of list) {
+          try {
+            if (!msg?.message || msg.key?.fromMe) continue;
+            const text = extractInputText(msg);
+            const handledPlay = await handleHiddenPlayCommand(sock, msg, text);
+            if (handledPlay) continue;
+            await handleOrderMessage(sock, msg);
+          } catch (err) {
+            console.error('[whatsapp] message handler error:', err?.message || err);
+          }
         }
-      }
-    });
-  } catch (err) {
-    connectionState = 'disconnected';
-    lastError = String(err?.message || err).slice(0, 220);
-    console.error('[whatsapp] Failed to start socket:', lastError);
-    scheduleReconnect();
-  } finally {
-    isStarting = false;
+      });
+    } catch (err) {
+      activeSocket = null;
+      connectionState = 'disconnected';
+      lastError = String(err?.message || err).slice(0, 220);
+      console.error('[whatsapp] Failed to start socket:', lastError);
+      scheduleReconnect();
+    } finally {
+      startPromise = null;
+    }
+  })();
+
+  return startPromise;
+}
+
+async function waitForPairingSocket(timeoutMs = PAIR_SOCKET_WAIT_MS) {
+  const deadline = Date.now() + timeoutMs;
+
+  if (!activeSocket) {
+    if (startPromise) {
+      await startPromise;
+    } else {
+      await startWhatsAppBot();
+    }
   }
+
+  while (Date.now() < deadline) {
+    if (connectionState === 'connected') {
+      throw makeHttpError('WhatsApp is already connected.', 409);
+    }
+    if (activeSocket && typeof activeSocket.requestPairingCode === 'function') {
+      return activeSocket;
+    }
+    if (!startPromise && lastError && connectionState === 'disconnected') {
+      throw makeHttpError(lastError, 503);
+    }
+    await new Promise((r) => setTimeout(r, 250));
+    if (!activeSocket && !startPromise && !lastError) {
+      await startWhatsAppBot();
+    }
+  }
+
+  if (lastError) {
+    throw makeHttpError(lastError, 503);
+  }
+  throw makeHttpError('WhatsApp socket is initializing. Please try again in a few seconds.', 503);
+}
+
+function isTransientPairingError(err) {
+  const msg = String(err?.message || err).toLowerCase();
+  return (
+    msg.includes('connection closed') ||
+    msg.includes('timed out') ||
+    msg.includes('not open') ||
+    msg.includes('stream errored') ||
+    msg.includes('socket')
+  );
 }
 
 async function requestPairingCodeForPhone(rawPhone) {
   const clean = normalizeWa(rawPhone);
   if (clean.length < 10 || clean.length > 15) {
-    throw new Error('Enter a valid WhatsApp number (e.g. 03044541401 or 923044541401).');
-  }
-  if (!activeSocket) {
-    await startWhatsAppBot();
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-  if (!activeSocket || typeof activeSocket.requestPairingCode !== 'function') {
-    throw new Error('WhatsApp socket is initializing. Please try again in a few seconds.');
+    throw makeHttpError('Enter a valid WhatsApp number (e.g. 03044541401 or 923044541401).', 400);
   }
   if (connectionState === 'connected') {
-    throw new Error('WhatsApp is already connected.');
+    throw makeHttpError('WhatsApp is already connected.', 409);
   }
-  const code = await activeSocket.requestPairingCode(clean);
+
+  let sock = await waitForPairingSocket();
+
+  let code;
+  try {
+    code = await sock.requestPairingCode(clean);
+  } catch (err) {
+    if (!isTransientPairingError(err)) {
+      throw makeHttpError(String(err?.message || 'Could not generate pairing code.'), 503);
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+    sock = await waitForPairingSocket(8_000);
+    code = await sock.requestPairingCode(clean);
+  }
+
   const formatted = String(code || '').match(/.{1,4}/g)?.join('-') || String(code || '');
   pairingCode = formatted;
   return { phone: clean, pairingCode: formatted };
@@ -226,9 +324,11 @@ async function requestPairingCodeForPhone(rawPhone) {
 
 async function logoutAndResetSession() {
   manualLogout = true;
-  if (reconnectTimer) {
-    clearTimeout(reconnectTimer);
-    reconnectTimer = null;
+  clearReconnectTimer();
+  if (startPromise) {
+    try {
+      await startPromise;
+    } catch {}
   }
   try {
     if (activeSocket) {
@@ -239,12 +339,27 @@ async function logoutAndResetSession() {
   connectedPhone = null;
   qrDataUrl = null;
   pairingCode = null;
+  lastError = null;
   connectionState = 'disconnected';
   await clearStoredSession();
   setTimeout(() => {
+    if (isShuttingDown) return;
     manualLogout = false;
     startWhatsAppBot().catch(() => {});
   }, 800);
+}
+
+async function shutdownWhatsAppBot() {
+  isShuttingDown = true;
+  clearReconnectTimer();
+  clearInterval(pruneInterval);
+  try {
+    if (activeSocket && typeof activeSocket.end === 'function') {
+      activeSocket.end(undefined);
+    }
+  } catch {}
+  activeSocket = null;
+  await closePostgresPool();
 }
 
 module.exports = {
@@ -254,4 +369,5 @@ module.exports = {
   sendTextMessage,
   requestPairingCodeForPhone,
   logoutAndResetSession,
+  shutdownWhatsAppBot,
 };

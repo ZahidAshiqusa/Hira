@@ -43,9 +43,9 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [draft, setDraft] = useState<OrderStep1Draft>({
     productId: defaultService.id,
-    designStyle: defaultService.styleOptions[0],
     brandName: '',
     brandTitle: '',
+    tagline: '',
     projectDetails: '',
     sampleImage: null,
     sampleFileName: null,
@@ -73,6 +73,61 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
 
   const selectedService = useMemo(() => getServiceById(draft.productId), [draft.productId]);
 
+  const fieldCopy = useMemo(() => {
+    if (selectedService.id === 'business-websites') {
+      return {
+        nameLabel: 'Website Name *',
+        nameUrdu: 'ویب سائٹ کا نام',
+        namePlaceholder: 'e.g. Noor Boutique Store',
+        titleLabel: 'Website Type',
+        titleUrdu: 'ویب سائٹ کی قسم',
+        titlePlaceholder: 'e.g. E-Commerce, Business, School, Portfolio',
+        taglineLabel: 'Tagline / Domain Idea',
+        taglineUrdu: 'ٹیگ لائن / ڈومین آئیڈیا',
+        taglinePlaceholder: 'e.g. noorboutique.pk',
+        detailsLabel: 'Description (Requirements)',
+        detailsUrdu: 'آپ کی ریکوائرمنٹس',
+        detailsPlaceholder: 'Tell us what type of website you want, pages needed, colors, WhatsApp features...',
+        summaryNameLabel: 'Website Name',
+        summaryTitleLabel: 'Type / Tagline',
+      };
+    }
+    if (selectedService.id === 'whatsapp-bot') {
+      return {
+        nameLabel: 'Bot Name *',
+        nameUrdu: 'بوٹ کا نام',
+        namePlaceholder: 'e.g. Ali Store Bot',
+        titleLabel: 'Business / Brand Name',
+        titleUrdu: 'کاروبار یا برانڈ کا نام',
+        titlePlaceholder: 'e.g. Ali Electronics',
+        taglineLabel: 'Main Features Needed',
+        taglineUrdu: 'ضروری فیچرز',
+        taglinePlaceholder: 'e.g. Auto-Reply, Menu, Order Bot, Group Control',
+        detailsLabel: 'Description (Requirements)',
+        detailsUrdu: 'آپ کی ریکوائرمنٹس',
+        detailsPlaceholder: 'Share your bot name, commands, welcome message, or special automation needs...',
+        summaryNameLabel: 'Bot Name',
+        summaryTitleLabel: 'Brand / Features',
+      };
+    }
+    return {
+      nameLabel: 'Logo Name *',
+      nameUrdu: 'لوگو نیم',
+      namePlaceholder: 'e.g. Noor Boutique',
+      titleLabel: 'Logo Title',
+      titleUrdu: 'لوگو ٹائٹل',
+      titlePlaceholder: 'e.g. Official Brand Mark',
+      taglineLabel: 'Tagline',
+      taglineUrdu: 'ٹیگ لائن',
+      taglinePlaceholder: 'e.g. Crafted with Elegance',
+      detailsLabel: 'Description (Requirements)',
+      detailsUrdu: 'آپ کی ریکوائرمنٹس',
+      detailsPlaceholder: 'Describe your requirements: preferred colors, fonts, Urdu/English text, or special notes...',
+      summaryNameLabel: 'Logo Name',
+      summaryTitleLabel: 'Title / Tagline',
+    };
+  }, [selectedService.id]);
+
   useEffect(() => {
     if (!isOpen) return;
     const svc = initialService || SERVICES_CATALOG[0];
@@ -84,9 +139,9 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
     setConfirmedOrder(null);
     setDraft({
       productId: svc.id,
-      designStyle: svc.styleOptions[0],
       brandName: '',
       brandTitle: '',
+      tagline: '',
       projectDetails: '',
       sampleImage: null,
       sampleFileName: null,
@@ -114,15 +169,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
     return () => window.clearInterval(timer);
   }, [isOpen, step]);
 
-  const handleServiceChange = (newId: string) => {
-    const nextSvc = getServiceById(newId);
-    setDraft((prev) => ({
-      ...prev,
-      productId: nextSvc.id,
-      designStyle: nextSvc.styleOptions[0] || '',
-    }));
-    setErrors((prev) => ({ ...prev, productId: '', designStyle: '' }));
-  };
+  // Service is locked to the clicked catalog card — no dropdown needed.
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -164,6 +211,10 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
 
   const requestOtp = async () => {
     const phone = normalizeWhatsAppNumber(draft.whatsapp);
+    const cleanTitle = draft.brandTitle.trim();
+    const cleanTagline = (draft.tagline || '').trim();
+    const combinedTitle =
+      cleanTitle && cleanTagline ? `${cleanTitle} — ${cleanTagline}` : cleanTitle || cleanTagline;
     const response = await fetch('/api/orders/request-otp', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -172,9 +223,10 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
         productName: selectedService.name,
         price: selectedService.price,
         priceLabel: selectedService.priceLabel,
-        designStyle: draft.designStyle,
         brandName: draft.brandName.trim(),
-        brandTitle: draft.brandTitle.trim(),
+        brandTitle: combinedTitle,
+        logoTitle: cleanTitle,
+        tagline: cleanTagline,
         projectDetails: draft.projectDetails.trim(),
         sampleImage: draft.sampleImage,
         sampleFileName: draft.sampleFileName,
@@ -288,10 +340,10 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
       `Assalam-o-Alaikum ${STUDIO_BRAND.name},`,
       `I would like to place this order directly:`,
       `Service: ${selectedService.name} (${selectedService.priceLabel})`,
-      `Style: ${draft.designStyle || 'Standard'}`,
-      draft.brandName ? `Brand: ${draft.brandName}` : '',
-      draft.brandTitle ? `Tagline: ${draft.brandTitle}` : '',
-      draft.projectDetails ? `Details: ${draft.projectDetails}` : '',
+      draft.brandName ? `Logo Name: ${draft.brandName}` : '',
+      draft.brandTitle ? `Logo Title: ${draft.brandTitle}` : '',
+      draft.tagline ? `Tagline: ${draft.tagline}` : '',
+      draft.projectDetails ? `Requirements: ${draft.projectDetails}` : '',
       draft.customerName ? `Name: ${draft.customerName}` : '',
       draft.whatsapp ? `WhatsApp: +${normalizeWhatsAppNumber(draft.whatsapp)}` : '',
       draft.email ? `Email: ${draft.email}` : '',
@@ -324,14 +376,14 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
             className="glass-surface relative flex max-h-[94vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-2xl shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#3B82F6]/20 px-5 py-4 sm:px-6">
+            <div className="flex items-start justify-between gap-4 border-b border-white/[0.09] px-5 py-4 sm:px-6">
               <div>
-                <p className="text-xs font-medium text-[#60A5FA]">
+                <p className="text-xs font-medium text-[#34D399]">
                   Step {step} of 3 · {step === 1 ? 'Order Details' : step === 2 ? 'WhatsApp OTP' : 'Confirmed'}
                 </p>
-                <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F3F6FB] sm:text-xl">
+                <h2 className="mt-1 text-lg font-bold tracking-tight text-[#F4F6F8] sm:text-xl">
                   {step === 1
-                    ? 'Order Creative Service'
+                    ? `Order ${selectedService.name}`
                     : step === 2
                     ? 'Verify Your WhatsApp'
                     : 'Order Confirmed'}
@@ -341,19 +393,23 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                 type="button"
                 onClick={onClose}
                 aria-label="Close order modal"
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#3B82F6]/25 bg-black/40 text-[#60A5FA] transition-colors hover:bg-[#3B82F6]/15"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-[#CBD5E1] transition-colors hover:border-[#10B981]/50 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {/* Step progress hairline */}
-            <div className="grid grid-cols-3 gap-1 bg-black/50 px-5 py-2 sm:px-6">
+            <div className="grid grid-cols-3 gap-1.5 bg-[#090B0E]/75 px-5 py-2 sm:px-6">
               {[1, 2, 3].map((s) => (
                 <div
                   key={s}
                   className={`h-1 rounded-full transition-colors ${
-                    step >= s ? 'accent-gradient-bg' : 'bg-white/10'
+                    step >= s
+                      ? s === 2
+                        ? 'bg-[#F59E0B]'
+                        : 'bg-[#10B981]'
+                      : 'bg-white/10'
                   }`}
                 />
               ))}
@@ -363,58 +419,37 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
             <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">
               {step === 1 && (
                 <form onSubmit={handleStep1Submit} noValidate className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="order-service" className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                        Service / Package *
-                      </label>
-                      <select
-                        id="order-service"
-                        value={draft.productId}
-                        onChange={(e) => handleServiceChange(e.target.value)}
-                        className="studio-input h-11 w-full rounded-xl px-3.5 text-sm"
-                      >
-                        {SERVICES_CATALOG.map((svc) => (
-                          <option key={svc.id} value={svc.id}>
-                            {svc.name} — {svc.priceLabel}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.productId && <p className="mt-1 text-xs text-red-400">{errors.productId}</p>}
-                    </div>
-
-                    <div>
-                      <label htmlFor="order-style" className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                        Design Style / Type *
-                      </label>
-                      <select
-                        id="order-style"
-                        value={draft.designStyle}
-                        onChange={(e) => {
-                          setDraft((prev) => ({ ...prev, designStyle: e.target.value }));
-                          setErrors((prev) => ({ ...prev, designStyle: '' }));
-                        }}
-                        className="studio-input h-11 w-full rounded-xl px-3.5 text-sm"
-                      >
-                        {selectedService.styleOptions.map((style) => (
-                          <option key={style} value={style}>
-                            {style}
-                          </option>
-                        ))}
-                      </select>
-                      {errors.designStyle && <p className="mt-1 text-xs text-red-400">{errors.designStyle}</p>}
+                  {/* Selected Service Banner — locked to clicked item card */}
+                  <div className="relative overflow-hidden rounded-xl border border-[#10B981]/30 bg-[#090B0E]/90 px-4 py-3.5">
+                    <div className="absolute inset-y-0 left-0 w-1 bg-[#10B981]" />
+                    <div className="flex flex-wrap items-center justify-between gap-3 pl-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#34D399]">
+                          Ordering For · <span className="font-urdu font-normal tracking-normal text-[#94A3B8]" dir="rtl">آپ کا منتخب آرڈر</span>
+                        </p>
+                        <p className="mt-0.5 text-base font-bold text-[#F4F6F8] sm:text-lg">
+                          {selectedService.name}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[11px] text-[#94A3B8]">{selectedService.category}</p>
+                        <p className="font-mono text-base font-bold text-[#34D399] tabular-nums">
+                          {selectedService.priceLabel}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="order-brand" className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                        Brand / Logo / Website Name *
+                      <label htmlFor="order-brand" className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-[#CBD5E1]">
+                        <span>{fieldCopy.nameLabel}</span>
+                        <span className="font-urdu text-[11px] leading-[1.8] text-[#94A3B8]" dir="rtl">{fieldCopy.nameUrdu}</span>
                       </label>
                       <input
                         id="order-brand"
                         type="text"
-                        placeholder="e.g. Noor Boutique"
+                        placeholder={fieldCopy.namePlaceholder}
                         value={draft.brandName}
                         onChange={(e) => {
                           setDraft((prev) => ({ ...prev, brandName: e.target.value }));
@@ -426,13 +461,14 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                     </div>
 
                     <div>
-                      <label htmlFor="order-tagline" className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                        Logo Title / Tagline (Optional)
+                      <label htmlFor="order-logo-title" className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-[#CBD5E1]">
+                        <span>{fieldCopy.titleLabel}</span>
+                        <span className="font-urdu text-[11px] leading-[1.8] text-[#94A3B8]" dir="rtl">{fieldCopy.titleUrdu}</span>
                       </label>
                       <input
-                        id="order-tagline"
+                        id="order-logo-title"
                         type="text"
-                        placeholder="e.g. Crafted with Elegance"
+                        placeholder={fieldCopy.titlePlaceholder}
                         value={draft.brandTitle}
                         onChange={(e) => setDraft((prev) => ({ ...prev, brandTitle: e.target.value }))}
                         className="studio-input h-11 w-full rounded-xl px-3.5 text-sm"
@@ -441,13 +477,29 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                   </div>
 
                   <div>
-                    <label htmlFor="order-details" className="mb-1.5 block text-xs font-medium text-[#C3CDDC]">
-                      Design Details / Requirements
+                    <label htmlFor="order-tagline" className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-[#CBD5E1]">
+                      <span>{fieldCopy.taglineLabel}</span>
+                      <span className="font-urdu text-[11px] leading-[1.8] text-[#94A3B8]" dir="rtl">{fieldCopy.taglineUrdu}</span>
+                    </label>
+                    <input
+                      id="order-tagline"
+                      type="text"
+                      placeholder={fieldCopy.taglinePlaceholder}
+                      value={draft.tagline || ''}
+                      onChange={(e) => setDraft((prev) => ({ ...prev, tagline: e.target.value }))}
+                      className="studio-input h-11 w-full rounded-xl px-3.5 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="order-details" className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-[#CBD5E1]">
+                      <span>{fieldCopy.detailsLabel}</span>
+                      <span className="font-urdu text-[11px] leading-[1.8] text-[#94A3B8]" dir="rtl">{fieldCopy.detailsUrdu}</span>
                     </label>
                     <textarea
                       id="order-details"
                       rows={3}
-                      placeholder="Preferred colors, fonts, Urdu/English text, page count, or special notes..."
+                      placeholder={fieldCopy.detailsPlaceholder}
                       value={draft.projectDetails}
                       onChange={(e) => setDraft((prev) => ({ ...prev, projectDetails: e.target.value }))}
                       className="studio-input w-full rounded-xl px-3.5 py-2.5 text-sm"
@@ -471,7 +523,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                         />
                         <label
                           htmlFor="order-sample-file"
-                          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#3B82F6]/40 bg-black/35 px-4 text-sm font-medium text-[#60A5FA] transition-colors hover:border-[#60A5FA] hover:bg-[#3B82F6]/10"
+                          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-[#10B981]/40 bg-[#090B0E]/60 px-4 text-sm font-medium text-[#34D399] transition-colors hover:border-[#34D399] hover:bg-[#10B981]/10"
                         >
                           <Upload className="h-4 w-4" />
                           Choose Reference Image
@@ -479,14 +531,14 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                         <span className="text-xs text-[#8B98AC]">No file chosen</span>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-3 rounded-xl border border-[#3B82F6]/30 bg-black/45 p-2.5">
+                      <div className="flex items-center gap-3 rounded-xl border border-[#10B981]/30 bg-black/45 p-2.5">
                         <img
                           src={draft.sampleImage}
                           alt="Uploaded sample reference"
                           className="h-14 w-14 rounded-lg object-cover"
                         />
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-medium text-[#F3F6FB]">
+                          <p className="truncate text-sm font-medium text-[#F4F6F8]">
                             {draft.sampleFileName || 'Sample reference'}
                           </p>
                           <p className="text-xs text-[#8B98AC]">Attached to your order</p>
@@ -504,7 +556,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                     {errors.sampleImage && <p className="mt-1 text-xs text-red-400">{errors.sampleImage}</p>}
                   </div>
 
-                  <div className="h-px bg-[#3B82F6]/15" />
+                  <div className="h-px bg-[#10B981]/15" />
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
@@ -590,13 +642,13 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                   )}
 
                   <div className="flex flex-col gap-2.5 pt-2 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="font-mono text-sm font-semibold text-[#93C5FD]">
+                    <p className="font-mono text-sm font-semibold text-[#6EE7B7]">
                       Total: {selectedService.priceLabel}
                     </p>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="accent-gradient-bg inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold shadow-lg transition-transform active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
+                      className="accent-gradient-bg inline-flex h-12 items-center justify-center gap-2 rounded-xl px-6 text-sm font-bold transition-transform active:scale-[0.99] disabled:opacity-60 whitespace-nowrap"
                     >
                       {submitting ? (
                         <>
@@ -616,10 +668,10 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
 
               {step === 2 && (
                 <form onSubmit={handleVerifyOtp} className="space-y-5 py-2">
-                  <div className="rounded-xl border border-[#3B82F6]/25 bg-black/40 p-4 text-sm text-[#C3CDDC]">
+                  <div className="rounded-xl border border-[#10B981]/25 bg-black/40 p-4 text-sm text-[#C3CDDC]">
                     <p>
                       We sent a 6-digit verification code to{' '}
-                      <span className="font-mono font-semibold text-[#93C5FD]">+{normalizedPhone}</span>.
+                      <span className="font-mono font-semibold text-[#6EE7B7]">+{normalizedPhone}</span>.
                     </p>
                     <p className="mt-1.5 font-mono text-xs text-[#8B98AC]">
                       Expires in {formatCountdown(expiresInSec)}
@@ -643,7 +695,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                         setOtpDigits(e.target.value.replace(/\D/g, '').slice(0, 6));
                         setSubmitError('');
                       }}
-                      className="studio-input h-14 w-full rounded-xl px-4 text-center font-mono text-2xl font-bold tracking-[0.55em] text-[#93C5FD]"
+                      className="studio-input h-14 w-full rounded-xl px-4 text-center font-mono text-2xl font-bold tracking-[0.55em] text-[#6EE7B7]"
                     />
                   </div>
 
@@ -661,7 +713,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                         setStep(1);
                         setSubmitError('');
                       }}
-                      className="inline-flex h-10 items-center gap-1.5 text-xs font-medium text-[#C3CDDC] transition-colors hover:text-[#93C5FD]"
+                      className="inline-flex h-10 items-center gap-1.5 text-xs font-medium text-[#C3CDDC] transition-colors hover:text-[#6EE7B7]"
                     >
                       <ArrowLeft className="h-3.5 w-3.5" />
                       Edit Order Details
@@ -670,7 +722,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                       type="button"
                       disabled={resendCooldownSec > 0 || resending}
                       onClick={handleResendOtp}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#3B82F6]/30 bg-black/40 px-3 text-xs font-medium text-[#60A5FA] transition-colors hover:bg-[#3B82F6]/12 disabled:opacity-50"
+                      className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[#10B981]/30 bg-black/40 px-3 text-xs font-medium text-[#34D399] transition-colors hover:bg-[#10B981]/12 disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} />
                       {resendCooldownSec > 0 ? `Resend in ${resendCooldownSec}s` : 'Resend OTP'}
@@ -699,43 +751,51 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
 
               {step === 3 && confirmedOrder && (
                 <div className="space-y-5 py-2 text-center">
-                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#3B82F6]/40 bg-[#3B82F6]/12 text-[#93C5FD]">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[#10B981]/40 bg-[#10B981]/12 text-[#34D399]">
                     <CheckCircle2 className="h-7 w-7" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-[#7CF0A8]">WhatsApp OTP Verified</p>
+                    <p className="text-xs font-medium text-[#6EE7B7]">WhatsApp OTP Verified</p>
                     <h3 className="mt-1 font-mono text-2xl font-bold accent-gradient-text">
                       {confirmedOrder.id}
                     </h3>
-                    <p className="mt-1 text-sm text-[#C3CDDC]">
+                    <p className="mt-1 text-sm text-[#CBD5E1]">
                       Thank you, {confirmedOrder.customerName}. Your order has been saved and our studio team has been notified.
                     </p>
                   </div>
 
-                  <div className="space-y-2 rounded-xl border border-[#3B82F6]/22 bg-black/45 p-4 text-left text-sm">
+                  <div className="space-y-2 rounded-xl border border-white/10 bg-[#090B0E]/85 p-4 text-left text-sm">
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">Service</span>
-                      <span className="font-medium text-[#F3F6FB]">{confirmedOrder.productName}</span>
+                      <span className="text-[#94A3B8]">Service</span>
+                      <span className="font-medium text-[#F4F6F8]">{confirmedOrder.productName}</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">Price</span>
-                      <span className="font-mono font-semibold text-[#93C5FD]">{confirmedOrder.priceLabel}</span>
+                      <span className="text-[#94A3B8]">Price</span>
+                      <span className="font-mono font-semibold text-[#34D399]">{confirmedOrder.priceLabel}</span>
+                    </div>
+                    {confirmedOrder.designStyle && (
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#94A3B8]">Style</span>
+                        <span className="text-[#F4F6F8]">{confirmedOrder.designStyle}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#94A3B8]">{fieldCopy.summaryNameLabel}</span>
+                      <span className="text-[#F4F6F8]">{confirmedOrder.brandName}</span>
+                    </div>
+                    {confirmedOrder.brandTitle && (
+                      <div className="flex justify-between gap-4">
+                        <span className="text-[#94A3B8]">{fieldCopy.summaryTitleLabel}</span>
+                        <span className="text-right text-[#F4F6F8]">{confirmedOrder.brandTitle}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between gap-4">
+                      <span className="text-[#94A3B8]">WhatsApp</span>
+                      <span className="font-mono text-[#F8FAFC]">+{confirmedOrder.whatsapp}</span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">Style</span>
-                      <span className="text-[#F3F6FB]">{confirmedOrder.designStyle || 'Standard'}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">Brand</span>
-                      <span className="text-[#F3F6FB]">{confirmedOrder.brandName}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">WhatsApp</span>
-                      <span className="font-mono text-[#F3F6FB]">+{confirmedOrder.whatsapp}</span>
-                    </div>
-                    <div className="flex justify-between gap-4">
-                      <span className="text-[#8B98AC]">Email</span>
-                      <span className="truncate text-[#F3F6FB]">{confirmedOrder.email}</span>
+                      <span className="text-[#94A3B8]">Email</span>
+                      <span className="truncate text-[#F8FAFC]">{confirmedOrder.email}</span>
                     </div>
                   </div>
 
@@ -752,7 +812,7 @@ export function OrderModal({ isOpen, initialService, onClose, onToast }: OrderMo
                     <button
                       type="button"
                       onClick={onClose}
-                      className="inline-flex h-12 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-black/40 px-6 text-sm font-medium text-[#F3F6FB] transition-colors hover:bg-[#3B82F6]/12"
+                      className="inline-flex h-12 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-6 text-sm font-medium text-[#F8FAFC] transition-colors hover:bg-white/[0.08]"
                     >
                       Done
                     </button>

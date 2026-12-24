@@ -2,7 +2,7 @@
 
 const { downloadContentFromMessage, normalizeMessageContent } = require('baileys');
 const { bot } = require('../lib/pluginLoader');
-const { isOwner } = require('../lib/ownerHelper');
+const isOwner = require('../lib/isOwner');
 const { sendCvStyleAlbum } = require('../lib/cvBuilder/session');
 const {
     listAllStyles,
@@ -87,7 +87,7 @@ bot(
     },
     async (sock, chatId, message) => {
         const sender = message?.key?.participant || message?.key?.remoteJid || '';
-        const allowed = Boolean(message?.key?.fromMe) || (typeof isOwner === 'function' && isOwner(sender, sock));
+        const allowed = Boolean(message?.key?.fromMe) || (typeof isOwner === 'function' && isOwner(sender, message, sock));
         if (!allowed) {
             await sock.sendMessage(chatId, { text: '🔒 Only the bot owner can import CV style ZIP packs.' }, { quoted: message });
             return;

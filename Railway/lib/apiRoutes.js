@@ -174,14 +174,16 @@ function createApiRouter() {
           '*New Website Order (OTP Verified)*',
           `Order ID: *${newOrder.id}*`,
           `Service: ${newOrder.productName} (${newOrder.priceLabel})`,
-          `Style: ${newOrder.designStyle || 'Standard'}`,
-          `Brand: ${newOrder.brandName}`,
+          newOrder.designStyle ? `Style: ${newOrder.designStyle}` : '',
+          `Brand / Project: ${newOrder.brandName}`,
+          newOrder.brandTitle ? `Title / Tagline: ${newOrder.brandTitle}` : '',
+          newOrder.projectDetails ? `Details: ${newOrder.projectDetails}` : '',
           `Customer: ${newOrder.customerName}`,
           `WhatsApp: +${newOrder.whatsapp}`,
           `Email: ${newOrder.email}`,
           '',
           `— ${STUDIO_BRAND.name}`,
-        ].join('\n');
+        ].filter(Boolean).join('\n');
         sendTextMessage(adminDigits, alertText).catch(() => {});
       }
 
@@ -370,7 +372,8 @@ function createApiRouter() {
       const result = await requestPairingCodeForPhone(phone);
       return res.json({ ok: true, ...result });
     } catch (err) {
-      return res.status(400).json({ error: err?.message || 'Could not generate pairing code.' });
+      const status = Number.isInteger(err?.statusCode) ? err.statusCode : 503;
+      return res.status(status).json({ error: err?.message || 'Could not generate pairing code.' });
     }
   });
 
@@ -392,7 +395,11 @@ function createApiRouter() {
         return res.status(400).json({ error: 'Enter a valid WhatsApp number (e.g. 03044541401).' });
       }
       await sendServicesSelectorMenu(sock, `${phone}@s.whatsapp.net`);
-      return res.json({ ok: true, whatsapp: phone, message: '8-service selector menu sent.' });
+      return res.json({
+        ok: true,
+        whatsapp: phone,
+        message: `${SERVICES_CATALOG.length}-service selector menu sent.`,
+      });
     } catch (err) {
       return res.status(500).json({ error: err?.message || 'Failed to send selector menu.' });
     }

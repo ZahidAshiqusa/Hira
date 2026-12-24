@@ -28,7 +28,7 @@ test.after(() => {
 });
 
 test('catalog inside /Railway matches website shared/catalog.cjs exactly', () => {
-  assert.equal(catalog.SERVICES_CATALOG.length, 8);
+  assert.equal(catalog.SERVICES_CATALOG.length, 9);
   assert.deepEqual(catalog.SERVICES_CATALOG, rootCatalog.SERVICES_CATALOG);
   assert.deepEqual(catalog.STUDIO_BRAND, rootCatalog.STUDIO_BRAND);
   assert.equal(catalog.formatPkr(1000), '₨ 1,000');
@@ -41,12 +41,12 @@ test('normalizeWa converts Pakistani formats cleanly', () => {
   assert.equal(orderStore.normalizeWa('00923211112222'), '923211112222');
 });
 
-test('selector menu contains all 8 website services across 3 categories and hides .play', () => {
+test('selector menu contains all 9 website services across 3 categories and hides .play', () => {
   const sections = orderFlow.buildCatalogSections();
   assert.equal(sections.length, 3);
   assert.deepEqual(sections.map((s) => s.title), ['Logo Packages', 'Design Services', 'Web & Typing']);
   const rows = sections.flatMap((s) => s.rows);
-  assert.equal(rows.length, 8);
+  assert.equal(rows.length, 9);
   for (const svc of catalog.SERVICES_CATALOG) {
     assert.ok(rows.some((r) => r.id === `hus_order:${svc.id}`), `Missing row for ${svc.id}`);
   }
@@ -104,11 +104,15 @@ test('OTP lifecycle enforces cooldown, rejects bad code, verifies valid code', a
   const valid = orderStore.buildValidatedOrderPayload({
     productId: 'basic-logo',
     brandName: 'Zain Tech',
+    logoTitle: 'Zain',
+    tagline: 'Built Fast',
     customerName: 'Zain Ali',
     whatsapp: '03219876543',
     email: 'zain@example.com',
   });
   assert.ok(!valid.error);
+  assert.equal(valid.payload.designStyle, '');
+  assert.equal(valid.payload.brandTitle, 'Zain — Built Fast');
   const created = orderStore.createPendingOtp(valid.phone, valid.payload);
   assert.match(created.otp, /^\d{6}$/);
 
@@ -203,7 +207,7 @@ test('HTTP server enforces auth, matches website HMAC token, serves /pair, and s
 
     // Public catalog & pairing portal
     const cat = await (await fetch(`${base}/api/catalog`)).json();
-    assert.equal(cat.services.length, 8);
+    assert.equal(cat.services.length, 9);
     const pairRes = await fetch(`${base}/pair`);
     assert.equal(pairRes.status, 200);
     assert.ok((await pairRes.text()).includes('HIRA ULFAT STUDIO'));
@@ -255,78 +259,113 @@ test('HTTP server enforces auth, matches website HMAC token, serves /pair, and s
   }
 });
 
-test('Supabase auth state persists creds/keys with BufferJSON, deletes keys, and never leaks service key', async () => {
-  const supa = require('../lib/supabaseAuthState');
-  process.env.SUPABASE_URL = 'https://example-project.supabase.co';
-  process.env.SUPABASE_SERVICE_ROLE_KEY = 'sb_secret_NEVER_LEAK_ME_123';
-  process.env.SUPABASE_SESSION_TABLE = 'whatsapp_auth_sessions';
-  process.env.SUPABASE_SESSION_ID = 'studio-main';
+test('PostgreSQL DATABASE_URL auth state auto-creates table, persists BufferJSON creds/keys, deletes keys, and never leaks secrets', async () => {
+  const pgAuth = require('../lib/postgresAuthState');
+  const testUrl = 'postgresql://postgres:SUPER_SECRET_PG_PASS_999@db.example-host.supabase.co:5432/postgres';
+  process.env.DATABASE_URL = testUrl;
+  process.env.PG_SESSION_TABLE = 'whatsapp_auth_sessions';
+  process.env.PG_SESSION_ID = 'studio-main';
+
+  assert.deepEqual(pgAuth.resolveSslConfig(testUrl), { rejectUnauthorized: false });
+  assert.equal(pgAuth.resolveSslConfig('postgresql://user:pass@localhost:5432/db'), false);
+  assert.equal(pgAuth.resolveSslConfig(`${testUrl}?sslmode=disable`), false);
+  assert.ok(!pgAuth.sanitizeErrorMessage(new Error(`failed connecting to ${testUrl}`)).includes('SUPER_SECRET_PG_PASS_999'));
 
   const db = new Map();
-  const origFetch = global.fetch;
-  global.fetch = async (url, opts = {}) => {
-    const u = new URL(String(url));
-    assert.equal(opts.headers?.apikey, 'sb_secret_NEVER_LEAK_ME_123');
-    assert.equal(opts.headers?.Authorization, 'Bearer sb_secret_NEVER_LEAK_ME_123');
-    const method = opts.method || 'GET';
+  const executedSql = [];
+  let createdTableCount = 0;
 
-    if (method === 'GET') {
-      const rows = [];
-      for (const [k, v] of db.entries()) rows.push({ key_id: k, data: v });
-      return new Response(JSON.stringify(rows), { status: 200 });
-    }
-    if (method === 'POST') {
-      const items = JSON.parse(opts.body);
-      for (const item of items) db.set(item.key_id, item.data);
-      return new Response('', { status: 201 });
-    }
-    if (method === 'DELETE') {
-      const keyFilter = u.searchParams.get('key_id');
-      if (keyFilter && keyFilter.startsWith('in.(')) {
-        const inner = decodeURIComponent(keyFilter.slice(4, -1));
-        for (const raw of inner.split(',')) db.delete(raw.replace(/^"|"$/g, ''));
-      } else {
-        db.clear();
+  const fakePool = {
+    on: () => {},
+    end: async () => {},
+    query: async (sql, params = []) => {
+      const normalized = String(sql).replace(/\s+/g, ' ').trim();
+      executedSql.push({ sql: normalized, params });
+
+      if (/^CREATE TABLE IF NOT EXISTS/i.test(normalized)) {
+        createdTableCount += 1;
+        assert.match(normalized, /"whatsapp_auth_sessions"/);
+        return { rows: [], rowCount: 0 };
       }
-      return new Response(null, { status: 204 });
-    }
-    return new Response('unexpected', { status: 500 });
+      if (/^CREATE INDEX IF NOT EXISTS/i.test(normalized)) {
+        return { rows: [], rowCount: 0 };
+      }
+      if (/^SELECT key_id, data FROM/i.test(normalized)) {
+        assert.ok(createdTableCount >= 1, 'Table must be auto-created before SELECT');
+        assert.equal(params[0], 'studio-main');
+        const rows = [];
+        for (const [k, v] of db.entries()) {
+          if (k.startsWith(`${params[0]}:`)) {
+            rows.push({ key_id: k.slice(params[0].length + 1), data: JSON.parse(v) });
+          }
+        }
+        return { rows, rowCount: rows.length };
+      }
+      if (/^INSERT INTO/i.test(normalized)) {
+        for (let i = 0; i < params.length; i += 3) {
+          db.set(`${params[i]}:${params[i + 1]}`, params[i + 2]);
+        }
+        return { rows: [], rowCount: params.length / 3 };
+      }
+      if (/^DELETE FROM .* ANY\(\$2::text\[\]\)/i.test(normalized)) {
+        const sid = params[0];
+        for (const keyId of params[1]) {
+          db.delete(`${sid}:${keyId}`);
+        }
+        return { rows: [], rowCount: params[1].length };
+      }
+      if (/^DELETE FROM/i.test(normalized)) {
+        const sid = params[0];
+        for (const k of [...db.keys()]) {
+          if (k.startsWith(`${sid}:`)) db.delete(k);
+        }
+        return { rows: [], rowCount: 0 };
+      }
+      throw new Error(`Unexpected SQL in test: ${normalized}`);
+    },
   };
 
+  pgAuth.setPoolFactoryForTests(() => fakePool);
+
   try {
-    const auth = await supa.useSupabaseAuthState();
+    const auth = await pgAuth.usePostgresAuthState();
+    assert.ok(createdTableCount >= 1, 'Expected automatic CREATE TABLE IF NOT EXISTS');
+
     await auth.saveCreds();
-    assert.ok(db.has('creds'), 'creds row should persist in Supabase');
+    assert.ok(db.has('studio-main:creds'), 'creds row should persist in PostgreSQL');
 
     const sampleBuf = Buffer.from([1, 2, 3, 4, 255]);
     await auth.state.keys.set({ 'pre-key': { '42': { public: sampleBuf } } });
-    assert.ok(db.has('pre-key-42'), 'pre-key row should persist');
+    assert.ok(db.has('studio-main:pre-key-42'), 'pre-key row should persist');
 
     // Reload fresh adapter and verify BufferJSON roundtrip
-    const reloaded = await supa.useSupabaseAuthState();
+    const reloaded = await pgAuth.usePostgresAuthState();
     const got = await reloaded.state.keys.get('pre-key', ['42']);
     assert.ok(Buffer.isBuffer(got['42'].public));
     assert.deepEqual(got['42'].public, sampleBuf);
 
-    // Delete single key
+    // Delete single key using parameterized ANY($2::text[])
     await reloaded.state.keys.set({ 'pre-key': { '42': null } });
-    assert.equal(db.has('pre-key-42'), false);
+    assert.equal(db.has('studio-main:pre-key-42'), false);
 
     // Clear whole session
     await reloaded.clearSession();
     assert.equal(db.size, 0);
 
-    // Status exposes mode only, never service key
-    const st = supa.getSessionStorageStatus();
-    assert.equal(st.mode, 'supabase');
+    // Status exposes mode & tableReady, never DATABASE_URL or password
+    const st = pgAuth.getSessionStorageStatus();
+    assert.equal(st.mode, 'postgres');
+    assert.equal(st.databaseConfigured, true);
+    assert.equal(st.tableReady, true);
     assert.equal(st.sessionId, 'studio-main');
-    assert.ok(!JSON.stringify(st).includes('sb_secret_NEVER_LEAK_ME_123'));
+    assert.ok(!JSON.stringify(st).includes('SUPER_SECRET_PG_PASS_999'));
+    assert.ok(!JSON.stringify(st).includes('postgresql://'));
   } finally {
-    global.fetch = origFetch;
-    delete process.env.SUPABASE_URL;
-    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
-    delete process.env.SUPABASE_SESSION_TABLE;
-    delete process.env.SUPABASE_SESSION_ID;
+    await pgAuth.closePostgresPool();
+    pgAuth.setPoolFactoryForTests(null);
+    delete process.env.DATABASE_URL;
+    delete process.env.PG_SESSION_TABLE;
+    delete process.env.PG_SESSION_ID;
   }
 });
 

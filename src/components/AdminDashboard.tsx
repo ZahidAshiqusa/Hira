@@ -511,7 +511,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
 
   if (loadingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#05070B] text-[#60A5FA]">
+      <div className="flex min-h-screen items-center justify-center bg-[#090B0E] text-[#34D399]">
         <Loader2 className="h-6 w-6 animate-spin" />
       </div>
     );
@@ -520,11 +520,11 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
   if (!authStatus?.authenticated) {
     const isSetup = Boolean(authStatus?.needsSetup);
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#05070B] px-4 py-12">
+      <div className="flex min-h-screen items-center justify-center bg-[#090B0E] px-4 py-12">
         <div className="glass-surface w-full max-w-md rounded-2xl p-6 shadow-2xl sm:p-8">
           <div className="flex flex-col items-center text-center">
             <StudioLogo size={48} />
-            <h1 className="mt-4 text-xl font-bold tracking-tight text-[#F3F6FB]">
+            <h1 className="mt-4 text-xl font-bold tracking-tight text-[#F4F6F8]">
               {isSetup ? 'Set Up Studio Admin' : 'Studio Admin Sign In'}
             </h1>
             <p className="mt-1.5 text-xs leading-relaxed text-[#C3CDDC]">
@@ -611,14 +611,14 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#05070B] text-[#F3F6FB]">
+    <div className="min-h-screen bg-[#090B0E] text-[#F8FAFC]">
       {/* Top Bar */}
       <header className="glass-header sticky top-0 z-30">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <StudioLogo size={32} />
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-[#F3F6FB]">
+              <p className="truncate text-sm font-bold text-[#F4F6F8]">
                 {STUDIO_BRAND.name} · Admin
               </p>
               <p className="truncate text-[11px] text-[#8B98AC]">
@@ -640,7 +640,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               type="button"
               onClick={handleSyncFromGitHub}
               aria-label="Sync orders and clients"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3B82F6]/30 bg-black/45 px-3 text-xs font-medium text-[#60A5FA] transition-colors hover:bg-[#3B82F6]/12 whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#10B981]/30 bg-black/45 px-3 text-xs font-medium text-[#34D399] transition-colors hover:bg-[#10B981]/12 whitespace-nowrap"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loadingOrders ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">
@@ -650,7 +650,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#3B82F6]/30 bg-black/45 px-3 text-xs font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/12 whitespace-nowrap"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#10B981]/30 bg-black/45 px-3 text-xs font-medium text-[#6EE7B7] transition-colors hover:bg-[#10B981]/12 whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Export CSV</span>
@@ -671,8 +671,8 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
         {/* KPI Bento Grid */}
         <section aria-label="Order metrics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {[
-            { label: 'Total Orders', value: String(kpis.total), accent: 'text-[#F3F6FB]' },
-            { label: 'Website (OTP)', value: String(kpis.websiteCount), accent: 'text-[#93C5FD]' },
+            { label: 'Total Orders', value: String(kpis.total), accent: 'text-[#F4F6F8]' },
+            { label: 'Website (OTP)', value: String(kpis.websiteCount), accent: 'text-[#6EE7B7]' },
             { label: 'WhatsApp Direct', value: String(kpis.whatsappCount), accent: 'text-emerald-300' },
             { label: 'Pending', value: String(kpis.pending), accent: 'text-amber-300' },
             { label: 'In Progress', value: String(kpis.inProgress), accent: 'text-sky-300' },
@@ -698,7 +698,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
           <div
             role="tablist"
             aria-label="Admin data sections"
-            className="inline-flex gap-1.5 rounded-xl border border-[#3B82F6]/22 bg-[#0B1018]/90 p-1.5"
+            className="inline-flex gap-1 rounded-xl border border-white/10 bg-[#0C111A] p-1"
           >
             <button
               type="button"
@@ -707,8 +707,8 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={() => setActiveTab('orders')}
               className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold whitespace-nowrap transition-colors ${
                 activeTab === 'orders'
-                  ? 'accent-gradient-bg shadow-sm'
-                  : 'text-[#C3CDDC] hover:bg-white/5 hover:text-[#93C5FD]'
+                  ? 'accent-gradient-bg'
+                  : 'text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white'
               }`}
             >
               Orders ({orders.length})
@@ -720,8 +720,8 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={() => setActiveTab('clients')}
               className={`inline-flex h-9 items-center gap-2 rounded-lg px-4 text-xs font-semibold whitespace-nowrap transition-colors ${
                 activeTab === 'clients'
-                  ? 'accent-gradient-bg shadow-sm'
-                  : 'text-[#C3CDDC] hover:bg-white/5 hover:text-[#93C5FD]'
+                  ? 'accent-gradient-bg'
+                  : 'text-[#CBD5E1] hover:bg-white/[0.06] hover:text-white'
               }`}
             >
               <Users className="h-3.5 w-3.5" />
@@ -812,7 +812,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
             </div>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#3B82F6]/15 pt-3 text-xs text-[#8B98AC]">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#10B981]/15 pt-3 text-xs text-[#8B98AC]">
             <p className="tabular-nums">
               Showing {filteredOrders.length} of {orders.length} order{orders.length === 1 ? '' : 's'}
             </p>
@@ -821,7 +821,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                 type="checkbox"
                 checked={notifyCustomerOnStatus}
                 onChange={(e) => setNotifyCustomerOnStatus(e.target.checked)}
-                className="h-4 w-4 rounded border-[#3B82F6]/40 accent-[#3B82F6]"
+                className="h-4 w-4 rounded border-[#10B981]/40 accent-[#10B981]"
               />
               Send WhatsApp update when changing status
             </label>
@@ -839,12 +839,12 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
         <section className="glass-surface overflow-hidden rounded-2xl">
           {loadingOrders && orders.length === 0 ? (
             <div className="flex items-center justify-center py-16 text-sm text-[#C3CDDC]">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#60A5FA]" />
+              <Loader2 className="mr-2 h-5 w-5 animate-spin text-[#34D399]" />
               Loading orders...
             </div>
           ) : filteredOrders.length === 0 ? (
             <div className="px-6 py-16 text-center">
-              <p className="text-base font-semibold text-[#F3F6FB]">No orders match these filters</p>
+              <p className="text-base font-semibold text-[#F4F6F8]">No orders match these filters</p>
               <p className="mt-1 text-xs text-[#8B98AC]">
                 Try clearing your search or switching source and status filters.
               </p>
@@ -857,7 +857,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                     setServiceFilter('all');
                     setStatusFilter('all');
                   }}
-                  className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-[#3B82F6]/35 bg-black/40 px-4 text-xs font-medium text-[#93C5FD] hover:bg-[#3B82F6]/12"
+                  className="mt-4 inline-flex h-10 items-center justify-center rounded-xl border border-[#10B981]/35 bg-black/40 px-4 text-xs font-medium text-[#6EE7B7] hover:bg-[#10B981]/12"
                 >
                   Clear Filters
                 </button>
@@ -869,7 +869,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#3B82F6]/20 bg-black/45 text-[11px] font-semibold text-[#C3CDDC]">
+                    <tr className="border-b border-[#10B981]/20 bg-black/45 text-[11px] font-semibold text-[#C3CDDC]">
                       <th className="px-4 py-3">Order &amp; Date</th>
                       <th className="px-4 py-3">Source</th>
                       <th className="px-4 py-3">Service &amp; Price</th>
@@ -880,13 +880,13 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                       <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#3B82F6]/12">
+                  <tbody className="divide-y divide-[#10B981]/12">
                     {filteredOrders.map((order) => {
                       const waDigits = normalizeWhatsAppNumber(order.whatsapp);
                       return (
                         <tr key={order.id} className="transition-colors hover:bg-white/[0.025]">
                           <td className="whitespace-nowrap px-4 py-3">
-                            <p className="font-mono font-bold text-[#93C5FD]">{order.id}</p>
+                            <p className="font-mono font-bold text-[#6EE7B7]">{order.id}</p>
                             <p className="mt-0.5 text-[11px] text-[#8B98AC] tabular-nums">
                               {formatOrderDate(order.createdAt)}
                             </p>
@@ -900,9 +900,9 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                             </p>
                           </td>
                           <td className="px-4 py-3">
-                            <p className="font-semibold text-[#F3F6FB]">{order.productName}</p>
+                            <p className="font-semibold text-[#F4F6F8]">{order.productName}</p>
                             <p
-                              className={`mt-0.5 text-[11px] font-medium text-[#60A5FA] ${
+                              className={`mt-0.5 text-[11px] font-medium text-[#34D399] ${
                                 order.price !== null ? 'font-mono tabular-nums' : 'font-sans'
                               }`}
                             >
@@ -910,14 +910,14 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                             </p>
                           </td>
                           <td className="max-w-[200px] px-4 py-3">
-                            <p className="truncate font-medium text-[#F3F6FB]">{order.brandName}</p>
+                            <p className="truncate font-medium text-[#F4F6F8]">{order.brandName}</p>
                             <p className="truncate text-[11px] text-[#8B98AC]">
                               {order.designStyle || 'Standard'}
                               {order.brandTitle ? ` · ${order.brandTitle}` : ''}
                             </p>
                           </td>
                           <td className="px-4 py-3">
-                            <p className="font-medium text-[#F3F6FB]">{order.customerName}</p>
+                            <p className="font-medium text-[#F4F6F8]">{order.customerName}</p>
                             <div className="mt-0.5 flex items-center gap-3 text-[11px]">
                               <a
                                 href={`https://wa.me/${waDigits}`}
@@ -929,7 +929,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                               </a>
                               <a
                                 href={`mailto:${order.email}`}
-                                className="truncate text-[#C3CDDC] hover:text-[#93C5FD] hover:underline"
+                                className="truncate text-[#C3CDDC] hover:text-[#6EE7B7] hover:underline"
                               >
                                 {order.email}
                               </a>
@@ -948,7 +948,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                   })
                                 }
                                 aria-label={`View sample image for ${order.id}`}
-                                className="overflow-hidden rounded-lg border border-[#3B82F6]/30 transition-transform hover:scale-105"
+                                className="overflow-hidden rounded-lg border border-[#10B981]/30 transition-transform hover:scale-105"
                               >
                                 <img
                                   src={order.sampleImage}
@@ -969,7 +969,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                               className={`h-8 rounded-lg border px-2.5 text-xs font-semibold outline-none transition-colors ${STATUS_STYLES[order.status]}`}
                             >
                               {ORDER_STATUS_OPTIONS.map((st) => (
-                                <option key={st} value={st} className="bg-[#0B1018] text-[#F3F6FB]">
+                                <option key={st} value={st} className="bg-[#111419] text-[#F4F6F8]">
                                   {st}
                                 </option>
                               ))}
@@ -981,7 +981,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                 type="button"
                                 onClick={() => setDetailOrder(order)}
                                 aria-label={`View details for ${order.id}`}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-black/40 text-[#60A5FA] hover:bg-[#3B82F6]/15"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#10B981]/25 bg-black/40 text-[#34D399] hover:bg-[#10B981]/15"
                               >
                                 <Eye className="h-3.5 w-3.5" />
                               </button>
@@ -1003,14 +1003,14 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               </div>
 
               {/* Mobile Card Stack */}
-              <div className="divide-y divide-[#3B82F6]/15 lg:hidden">
+              <div className="divide-y divide-[#10B981]/15 lg:hidden">
                 {filteredOrders.map((order) => {
                   const waDigits = normalizeWhatsAppNumber(order.whatsapp);
                   return (
                     <div key={order.id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          <p className="font-mono text-sm font-bold text-[#93C5FD]">{order.id}</p>
+                          <p className="font-mono text-sm font-bold text-[#6EE7B7]">{order.id}</p>
                           <p className="text-[11px] text-[#8B98AC]">
                             {formatOrderDate(order.createdAt)} · {order.source === 'website' ? 'Website OTP' : 'WhatsApp Direct'}
                           </p>
@@ -1023,7 +1023,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                           className={`h-8 rounded-lg border px-2 text-xs font-semibold outline-none ${STATUS_STYLES[order.status]}`}
                         >
                           {ORDER_STATUS_OPTIONS.map((st) => (
-                            <option key={st} value={st} className="bg-[#0B1018] text-[#F3F6FB]">
+                            <option key={st} value={st} className="bg-[#111419] text-[#F4F6F8]">
                               {st}
                             </option>
                           ))}
@@ -1032,10 +1032,10 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
 
                       <div className="flex items-start justify-between gap-3 text-xs">
                         <div className="min-w-0">
-                          <p className="font-semibold text-[#F3F6FB]">
+                          <p className="font-semibold text-[#F4F6F8]">
                             {order.productName}{' '}
                             <span
-                              className={`text-[#60A5FA] ${
+                              className={`text-[#34D399] ${
                                 order.price !== null ? 'font-mono tabular-nums' : 'font-sans font-medium'
                               }`}
                             >
@@ -1059,7 +1059,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                               })
                             }
                             aria-label={`View sample image for ${order.id}`}
-                            className="shrink-0 overflow-hidden rounded-lg border border-[#3B82F6]/30"
+                            className="shrink-0 overflow-hidden rounded-lg border border-[#10B981]/30"
                           >
                             <img src={order.sampleImage} alt="" className="h-12 w-12 object-cover" />
                           </button>
@@ -1079,7 +1079,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                         <button
                           type="button"
                           onClick={() => setDetailOrder(order)}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B82F6]/30 bg-black/40 px-3 text-xs font-medium text-[#60A5FA]"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#10B981]/30 bg-black/40 px-3 text-xs font-medium text-[#34D399]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Details
@@ -1135,7 +1135,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
             <section className="glass-surface overflow-hidden rounded-2xl">
               {filteredClients.length === 0 ? (
                 <div className="px-6 py-16 text-center">
-                  <p className="text-base font-semibold text-[#F3F6FB]">No clients found</p>
+                  <p className="text-base font-semibold text-[#F4F6F8]">No clients found</p>
                   <p className="mt-1 text-xs text-[#8B98AC]">
                     Clients are added automatically with every order, or click Add Client to add one manually.
                   </p>
@@ -1146,7 +1146,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                   <div className="hidden overflow-x-auto lg:block">
                     <table className="w-full text-left text-xs">
                       <thead>
-                        <tr className="border-b border-[#3B82F6]/20 bg-black/45 text-[11px] font-semibold text-[#C3CDDC]">
+                        <tr className="border-b border-[#10B981]/20 bg-black/45 text-[11px] font-semibold text-[#C3CDDC]">
                           <th className="px-4 py-3">Client</th>
                           <th className="px-4 py-3">WhatsApp &amp; Email</th>
                           <th className="px-4 py-3">Brands</th>
@@ -1157,13 +1157,13 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                           <th className="px-4 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-[#3B82F6]/12">
+                      <tbody className="divide-y divide-[#10B981]/12">
                         {filteredClients.map((client) => {
                           const waDigits = normalizeWhatsAppNumber(client.whatsapp);
                           return (
                             <tr key={client.whatsapp} className="transition-colors hover:bg-white/[0.025]">
                               <td className="px-4 py-3">
-                                <p className="font-semibold text-[#F3F6FB]">{client.name}</p>
+                                <p className="font-semibold text-[#F4F6F8]">{client.name}</p>
                                 <p className="mt-0.5 text-[11px] text-[#8B98AC]">
                                   {client.manual && client.totalOrders === 0
                                     ? 'Manual entry'
@@ -1183,7 +1183,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                   <p className="mt-0.5">
                                     <a
                                       href={`mailto:${client.email}`}
-                                      className="truncate text-[11px] text-[#C3CDDC] hover:text-[#93C5FD] hover:underline"
+                                      className="truncate text-[11px] text-[#C3CDDC] hover:text-[#6EE7B7] hover:underline"
                                     >
                                       {client.email}
                                     </a>
@@ -1195,10 +1195,10 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                   {client.brands.length > 0 ? client.brands.join(', ') : '—'}
                                 </p>
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#93C5FD] tabular-nums">
+                              <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-[#6EE7B7] tabular-nums">
                                 {client.totalOrders}
                               </td>
-                              <td className="whitespace-nowrap px-4 py-3 font-mono text-[#60A5FA] tabular-nums">
+                              <td className="whitespace-nowrap px-4 py-3 font-mono text-[#34D399] tabular-nums">
                                 {client.totalSpent > 0 ? formatPkr(client.totalSpent) : '—'}
                               </td>
                               <td className="whitespace-nowrap px-4 py-3">
@@ -1237,7 +1237,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                       setClientModalOpen(true);
                                     }}
                                     aria-label={`Edit client ${client.name}`}
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-black/40 text-[#60A5FA] hover:bg-[#3B82F6]/15"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#10B981]/25 bg-black/40 text-[#34D399] hover:bg-[#10B981]/15"
                                   >
                                     <Pencil className="h-3.5 w-3.5" />
                                   </button>
@@ -1261,19 +1261,19 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                   </div>
 
                   {/* Mobile Clients Cards */}
-                  <div className="divide-y divide-[#3B82F6]/15 lg:hidden">
+                  <div className="divide-y divide-[#10B981]/15 lg:hidden">
                     {filteredClients.map((client) => {
                       const waDigits = normalizeWhatsAppNumber(client.whatsapp);
                       return (
                         <div key={client.whatsapp} className="space-y-2.5 p-4 text-xs">
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <p className="text-sm font-semibold text-[#F3F6FB]">{client.name}</p>
+                              <p className="text-sm font-semibold text-[#F4F6F8]">{client.name}</p>
                               <p className="text-[11px] text-[#8B98AC]">
                                 {client.brands.length > 0 ? client.brands.join(', ') : 'No brand listed'}
                               </p>
                             </div>
-                            <span className="font-mono font-bold text-[#93C5FD] tabular-nums">
+                            <span className="font-mono font-bold text-[#6EE7B7] tabular-nums">
                               {client.totalOrders} order{client.totalOrders === 1 ? '' : 's'}
                             </span>
                           </div>
@@ -1307,7 +1307,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                                 setClientFormError('');
                                 setClientModalOpen(true);
                               }}
-                              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#3B82F6]/30 bg-black/40 px-3 text-xs font-medium text-[#60A5FA]"
+                              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#10B981]/30 bg-black/40 px-3 text-xs font-medium text-[#34D399]"
                             >
                               Edit Notes
                             </button>
@@ -1353,7 +1353,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={(e) => e.stopPropagation()}
               className="glass-surface flex max-h-[90vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[#3B82F6]/20 px-5 py-4">
+              <div className="flex items-center justify-between border-b border-[#10B981]/20 px-5 py-4">
                 <div>
                   <p className="font-mono text-base font-bold accent-gradient-text">{detailOrder.id}</p>
                   <p className="text-xs text-[#8B98AC]">
@@ -1364,22 +1364,22 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                   type="button"
                   onClick={() => setDetailOrder(null)}
                   aria-label="Close order details"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B82F6]/25 text-[#60A5FA] hover:bg-[#3B82F6]/12"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#10B981]/25 text-[#34D399] hover:bg-[#10B981]/12"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm">
-                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#3B82F6]/18 bg-black/40 p-4 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-xl border border-[#10B981]/18 bg-black/40 p-4 text-xs">
                   <div>
                     <p className="text-[#8B98AC]">Service</p>
-                    <p className="mt-0.5 font-semibold text-[#F3F6FB]">{detailOrder.productName}</p>
+                    <p className="mt-0.5 font-semibold text-[#F4F6F8]">{detailOrder.productName}</p>
                   </div>
                   <div>
                     <p className="text-[#8B98AC]">Price</p>
                     <p
-                      className={`mt-0.5 font-semibold text-[#93C5FD] ${
+                      className={`mt-0.5 font-semibold text-[#6EE7B7] ${
                         detailOrder.price !== null ? 'font-mono tabular-nums' : 'font-sans'
                       }`}
                     >
@@ -1388,32 +1388,32 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                   </div>
                   <div>
                     <p className="text-[#8B98AC]">Design Style</p>
-                    <p className="mt-0.5 text-[#F3F6FB]">{detailOrder.designStyle || 'Standard'}</p>
+                    <p className="mt-0.5 text-[#F4F6F8]">{detailOrder.designStyle || 'Standard'}</p>
                   </div>
                   <div>
                     <p className="text-[#8B98AC]">Status</p>
-                    <p className="mt-0.5 font-semibold text-[#F3F6FB]">{detailOrder.status}</p>
+                    <p className="mt-0.5 font-semibold text-[#F4F6F8]">{detailOrder.status}</p>
                   </div>
                   <div>
                     <p className="text-[#8B98AC]">Brand / Project</p>
-                    <p className="mt-0.5 font-semibold text-[#F3F6FB]">{detailOrder.brandName}</p>
+                    <p className="mt-0.5 font-semibold text-[#F4F6F8]">{detailOrder.brandName}</p>
                   </div>
                   <div>
                     <p className="text-[#8B98AC]">Tagline / Title</p>
-                    <p className="mt-0.5 text-[#F3F6FB]">{detailOrder.brandTitle || '—'}</p>
+                    <p className="mt-0.5 text-[#F4F6F8]">{detailOrder.brandTitle || '—'}</p>
                   </div>
                 </div>
 
                 {detailOrder.projectDetails && (
-                  <div className="rounded-xl border border-[#3B82F6]/18 bg-black/40 p-4 text-xs">
+                  <div className="rounded-xl border border-[#10B981]/18 bg-black/40 p-4 text-xs">
                     <p className="font-medium text-[#8B98AC]">Project Details &amp; Notes</p>
                     <p className="mt-1.5 leading-relaxed text-[#DCE4F0]">{detailOrder.projectDetails}</p>
                   </div>
                 )}
 
-                <div className="space-y-2 rounded-xl border border-[#3B82F6]/18 bg-black/40 p-4 text-xs">
+                <div className="space-y-2 rounded-xl border border-[#10B981]/18 bg-black/40 p-4 text-xs">
                   <p className="font-medium text-[#8B98AC]">Customer Information</p>
-                  <p className="text-sm font-semibold text-[#F3F6FB]">{detailOrder.customerName}</p>
+                  <p className="text-sm font-semibold text-[#F4F6F8]">{detailOrder.customerName}</p>
                   <div className="flex flex-wrap gap-4">
                     <a
                       href={buildCustomerWhatsAppUrl(detailOrder)}
@@ -1426,7 +1426,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                     </a>
                     <a
                       href={`mailto:${detailOrder.email}`}
-                      className="inline-flex items-center gap-1.5 text-[#C3CDDC] hover:text-[#93C5FD] hover:underline"
+                      className="inline-flex items-center gap-1.5 text-[#C3CDDC] hover:text-[#6EE7B7] hover:underline"
                     >
                       <Mail className="h-3.5 w-3.5" />
                       {detailOrder.email}
@@ -1435,7 +1435,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                 </div>
 
                 {detailOrder.sampleImage && (
-                  <div className="rounded-xl border border-[#3B82F6]/18 bg-black/40 p-3">
+                  <div className="rounded-xl border border-[#10B981]/18 bg-black/40 p-3">
                     <p className="mb-2 text-xs font-medium text-[#8B98AC]">Sample Reference Image</p>
                     <button
                       type="button"
@@ -1447,7 +1447,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                           downloadName: detailOrder.sampleFileName || `${detailOrder.id}-sample.png`,
                         })
                       }
-                      className="block w-full overflow-hidden rounded-lg border border-[#3B82F6]/25"
+                      className="block w-full overflow-hidden rounded-lg border border-[#10B981]/25"
                     >
                       <img
                         src={detailOrder.sampleImage}
@@ -1459,11 +1459,11 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-2.5 border-t border-[#3B82F6]/20 px-5 py-4">
+              <div className="flex flex-wrap gap-2.5 border-t border-[#10B981]/20 px-5 py-4">
                 <button
                   type="button"
                   onClick={() => handleCopySummary(detailOrder)}
-                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-[#3B82F6]/35 bg-black/45 px-4 text-xs font-semibold text-[#93C5FD] hover:bg-[#3B82F6]/12 whitespace-nowrap"
+                  className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border border-[#10B981]/35 bg-black/45 px-4 text-xs font-semibold text-[#6EE7B7] hover:bg-[#10B981]/12 whitespace-nowrap"
                 >
                   {copiedSummaryId === detailOrder.id ? (
                     <>
@@ -1512,16 +1512,16 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={(e) => e.stopPropagation()}
               className="glass-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl"
             >
-              <h3 className="text-base font-bold text-[#F3F6FB]">Delete Order {deleteTarget.id}?</h3>
+              <h3 className="text-base font-bold text-[#F4F6F8]">Delete Order {deleteTarget.id}?</h3>
               <p className="mt-2 text-xs leading-relaxed text-[#C3CDDC]">
-                This will permanently remove the order for <strong className="text-[#F3F6FB]">{deleteTarget.brandName}</strong> ({deleteTarget.customerName}). This action cannot be undone.
+                This will permanently remove the order for <strong className="text-[#F4F6F8]">{deleteTarget.brandName}</strong> ({deleteTarget.customerName}). This action cannot be undone.
               </p>
               <div className="mt-5 flex gap-2.5">
                 <button
                   type="button"
                   disabled={deleting}
                   onClick={() => setDeleteTarget(null)}
-                  className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-black/40 text-xs font-medium text-[#F3F6FB] hover:bg-white/5"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#10B981]/30 bg-black/40 text-xs font-medium text-[#F4F6F8] hover:bg-white/5"
                 >
                   Cancel
                 </button>
@@ -1559,13 +1559,13 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={(e) => e.stopPropagation()}
               className="glass-surface w-full max-w-md rounded-2xl p-6 shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-[#3B82F6]/20 pb-3">
-                <h3 className="text-base font-bold text-[#F3F6FB]">Save Client</h3>
+              <div className="flex items-center justify-between border-b border-[#10B981]/20 pb-3">
+                <h3 className="text-base font-bold text-[#F4F6F8]">Save Client</h3>
                 <button
                   type="button"
                   onClick={() => !savingClient && setClientModalOpen(false)}
                   aria-label="Close client modal"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#3B82F6]/25 text-[#60A5FA] hover:bg-[#3B82F6]/12"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#10B981]/25 text-[#34D399] hover:bg-[#10B981]/12"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1644,7 +1644,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                     type="button"
                     disabled={savingClient}
                     onClick={() => setClientModalOpen(false)}
-                    className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-black/40 text-xs font-medium text-[#F3F6FB] hover:bg-white/5"
+                    className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#10B981]/30 bg-black/40 text-xs font-medium text-[#F4F6F8] hover:bg-white/5"
                   >
                     Cancel
                   </button>
@@ -1682,7 +1682,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
               onClick={(e) => e.stopPropagation()}
               className="glass-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl"
             >
-              <h3 className="text-base font-bold text-[#F3F6FB]">Delete {deleteClientTarget.name}?</h3>
+              <h3 className="text-base font-bold text-[#F4F6F8]">Delete {deleteClientTarget.name}?</h3>
               <p className="mt-2 text-xs leading-relaxed text-[#C3CDDC]">
                 This removes this manual client record from storage. Clients linked to orders stay automatically synced.
               </p>
@@ -1691,7 +1691,7 @@ export function AdminDashboard({ onToast }: AdminDashboardProps) {
                   type="button"
                   disabled={deletingClient}
                   onClick={() => setDeleteClientTarget(null)}
-                  className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#3B82F6]/30 bg-black/40 text-xs font-medium text-[#F3F6FB] hover:bg-white/5"
+                  className="inline-flex h-10 flex-1 items-center justify-center rounded-xl border border-[#10B981]/30 bg-black/40 text-xs font-medium text-[#F4F6F8] hover:bg-white/5"
                 >
                   Cancel
                 </button>

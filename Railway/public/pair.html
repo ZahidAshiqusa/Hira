@@ -102,7 +102,7 @@
         <div class="logo"><span>H</span><span>U</span></div>
         <div>
           <h1>HIRA ULFAT STUDIO · Railway Bot</h1>
-          <p>WhatsApp Pairing, Selector Menu &amp; Supabase Cloud Sessions</p>
+          <p>WhatsApp Pairing, Selector Menu &amp; PostgreSQL Cloud Sessions</p>
         </div>
       </div>
     </div>
@@ -160,7 +160,7 @@
       </div>
 
       <div class="card">
-        <h2 style="font-size:15px;margin:0 0 12px;">Test 8-Service Selector Menu</h2>
+        <h2 style="font-size:15px;margin:0 0 12px;">Test 9-Service Selector Menu</h2>
         <form id="menuForm" class="row">
           <input id="menuPhone" type="tel" placeholder="03001234567" style="flex:1;min-width:180px;" required />
           <button class="btn-accent" type="submit">Send Selector Menu</button>
@@ -198,12 +198,13 @@
       panel.classList.remove('hidden');
       stateBadge.textContent = data.connected ? 'Connected' : (data.state || 'Disconnected');
       stateBadge.className = data.connected ? 'badge ok' : 'badge';
-      storageBadge.textContent = data.sessionStorage && data.sessionStorage.mode === 'supabase'
-        ? 'Supabase Cloud Session'
+      const sessionStorage = data.sessionStorage || {};
+      storageBadge.textContent = sessionStorage.mode === 'postgres'
+        ? 'PostgreSQL Cloud Session'
         : 'Local Session';
       phoneLine.textContent = data.connected
         ? 'Linked WhatsApp: +' + (data.phone || 'unknown')
-        : (data.lastError || 'Ready to pair via QR code or phone number.');
+        : (data.lastError || sessionStorage.lastError || 'Ready to pair via QR code or phone number.');
       if (data.qrDataUrl && !data.connected) {
         qrImg.src = data.qrDataUrl;
         qrWrap.classList.remove('hidden');
@@ -275,7 +276,7 @@
         menuMsg.className = 'msg err';
         return;
       }
-      menuMsg.textContent = '8-service selector menu sent to +' + data.whatsapp;
+      menuMsg.textContent = (data.message || '9-service selector menu sent.') + ' (+' + data.whatsapp + ')';
     });
 
     document.getElementById('refreshBtn').addEventListener('click', loadStatus);

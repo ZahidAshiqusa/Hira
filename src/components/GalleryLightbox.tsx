@@ -46,11 +46,11 @@ export function GalleryLightbox({ item, onClose }: GalleryLightboxProps) {
             onClick={(e) => e.stopPropagation()}
             className="glass-surface relative flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl"
           >
-            <div className="flex items-center justify-between gap-4 border-b border-[#3B82F6]/20 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-4 border-b border-white/[0.09] px-5 py-3.5">
               <div className="min-w-0">
-                <h3 className="truncate text-base font-semibold text-[#F3F6FB]">{item.title}</h3>
+                <h3 className="truncate text-base font-semibold text-[#F8FAFC]">{item.title}</h3>
                 {item.subtitle && (
-                  <p className="truncate text-xs text-[#C3CDDC]">{item.subtitle}</p>
+                  <p className="truncate text-xs text-[#CBD5E1]">{item.subtitle}</p>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-2">
@@ -58,7 +58,7 @@ export function GalleryLightbox({ item, onClose }: GalleryLightboxProps) {
                   <a
                     href={item.imageUrl}
                     download={item.downloadName}
-                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-3 text-xs font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/22 whitespace-nowrap shrink-0"
+                    className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#10B981]/35 bg-[#10B981]/12 px-3 text-xs font-medium text-[#6EE7B7] transition-colors hover:bg-[#10B981]/22 whitespace-nowrap shrink-0"
                   >
                     <Download className="h-3.5 w-3.5" />
                     Download
@@ -68,7 +68,7 @@ export function GalleryLightbox({ item, onClose }: GalleryLightboxProps) {
                   type="button"
                   onClick={onClose}
                   aria-label="Close lightbox"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#3B82F6]/25 bg-black/40 text-[#60A5FA] transition-colors hover:bg-[#3B82F6]/15"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/[0.04] text-[#CBD5E1] transition-colors hover:border-[#10B981]/50 hover:text-white"
                 >
                   <X className="h-4 w-4" />
                 </button>
